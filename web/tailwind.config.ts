@@ -10,8 +10,22 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        latin: ['var(--font-latin)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // LAVAN brand palette, shared with lavan.pl
+        lavan: {
+          navy: '#1B2B4B',
+          navy2: '#14213A',
+          navy3: '#2C3D5E',
+          gold: '#B8975A',
+          goldL: '#D8BE86',
+          goldD: '#7A5F2E',
+          ivory: '#F6F2EA',
+          line: '#E6E2D8',
+          muted: '#4A5468',
+          mist: '#C9CFDA',
+        },
         primary: {
           DEFAULT: '#ef4444', // red-500
           50: '#fef2f2',

@@ -7,14 +7,13 @@ import { useAppSelector, useAppDispatch } from "@/lib/redux/hooks";
 import { maybeFetchProducts } from "@/lib/redux/actions/productActions";
 import { maybeFetchCategories } from "@/lib/redux/actions/categoryActions";
 import { FiShoppingCart } from "react-icons/fi";
+import HeroStats from "@/components/HeroStats";
+import MinimumOrderBox from "@/components/MinimumOrderBox";
 
 // Code split non-critical components to reduce initial bundle size
 // These components are below the fold and can be loaded lazily
 const Category = dynamic(() => import("@/components/Category"), {
   ssr: true, // Important for SEO
-});
-const StatsCounters = dynamic(() => import("@/components/StatsCounters"), {
-  ssr: true,
 });
 const CarouselWrapper = dynamic(() => import("@/components/CarouselWrapper"), {
   ssr: true, // Hero carousel is important
@@ -59,54 +58,62 @@ export default function HomePage() {
   };
 
   return (
-    <div className="overflow-x-hidden bg-gray-50" dir="rtl">
-      {/* Hero Section - Clean White */}
-      <section className="relative bg-white py-16 pt-36 md:pt-40 border-b border-gray-200">
-        <div className="container mx-auto px-4">
-          <header className="text-center mb-10">
-            {/* Eyebrow - Company name */}
-            <div className="text-gray-600 font-semibold text-sm md:text-base mb-3 tracking-wide uppercase">
-              Lavan Group
-            </div>
-
-            <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 leading-tight">
-              צבעים וחומרי בניין מהיצרן והיבואן ישירות ללקוח בשטח
+    <div className="overflow-x-hidden bg-lavan-ivory" dir="rtl">
+      {/* Hero */}
+      <section className="bg-lavan-ivory pt-[120px] md:pt-[136px] text-lavan-navy">
+        <div className="bg-lavan-navy2 px-4 py-2 text-center text-[13px] tracking-wide text-lavan-goldL">
+          הזמנה עד 15:00 · אספקה ביום שלמחרת לפי ימי החלוקה באזור · 050-5342813
+        </div>
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-end gap-12 px-6 pb-14 pt-14 md:pt-[72px]">
+          <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+            <span className="text-[13px] tracking-[0.12em] text-lavan-goldD">
+              {user ? `שלום ${user.name}` : "צבעים · חומרי בנייה · גבס"}
+            </span>
+            <h1 className="text-[36px] font-light leading-[1.15] md:text-[52px]">
+              מחירי קבלן, ישירות לאתר הבנייה
             </h1>
-
-            <div className="flex flex-wrap justify-center gap-3 md:gap-4 mb-8 max-w-2xl mx-auto">
-              <span className="inline-flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm md:text-base font-medium">
-                <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                חומרי בניין וצבעים במחירי קבלן
-              </span>
-              <span className="inline-flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm md:text-base font-medium">
-                <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
-                אספקה חינם לאתר הבניה
-              </span>
-              <span className="inline-flex items-center gap-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-full text-sm md:text-base font-medium">
-                <span className="w-2 h-2 bg-orange-500 rounded-full"></span>
-                ליווי טכני ויעוץ מקצועי
-              </span>
+            <span className="h-px w-[120px] bg-lavan-gold" aria-hidden="true" />
+            <p className="max-w-[560px] text-lg text-lavan-muted">
+              טמבור, דבקים, טיח, איטום ומוצרי גבס מהיצרן והיבואן. ליווי טכני ללא עלות ואספקה לכל הארץ.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <a
+                href="#categories"
+                className="bg-lavan-navy px-7 py-4 text-[15px] tracking-wide text-white transition-colors hover:bg-lavan-navy3"
+              >
+                קטלוג מוצרים
+              </a>
+              <a
+                href={`https://wa.me/972505342813?text=${encodeURIComponent("שלום, אשמח להצעת מחיר על חומרים")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-lavan-navy px-7 py-[15px] text-[15px] tracking-wide text-lavan-navy transition-colors hover:bg-lavan-navy hover:text-white"
+              >
+                הצעת מחיר בוואטסאפ
+              </a>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setIsQuickCartOpen(true)}
+                  className="bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
+                >
+                  הזמנת חומרים
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLoginClick}
+                  className="bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
+                >
+                  הזמנת חומרים
+                </button>
+              )}
             </div>
-
-            {/* Stats & Welcome Grid */}
-            <div className="max-w-5xl mx-auto">
-              <StatsCounters>
-                {user ? (
-                  <h2 className="text-2xl md:text-3xl font-bold text-gray-900">
-                    ברוך הבא, {user.name} 👋
-                  </h2>
-                ) : (
-                  <button
-                    className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold py-3 px-10 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                    style={{ willChange: "transform" }}
-                    onClick={handleLoginClick}
-                  >
-                    התחבר עכשיו
-                  </button>
-                )}
-              </StatsCounters>
-            </div>
-          </header>
+          </div>
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+            <HeroStats />
+            <MinimumOrderBox />
+          </div>
         </div>
       </section>
 
@@ -144,7 +151,8 @@ export default function HomePage() {
 
         return categoriesArray.length > 0 ? (
           <section
-            className="bg-gray-50 py-12 border-b border-gray-200"
+            id="categories"
+            className="scroll-mt-[140px] bg-white py-12 border-y border-lavan-line"
             aria-label="קטגוריות מוצרים"
           >
             <div className="container mx-auto px-4">
@@ -165,6 +173,26 @@ export default function HomePage() {
           ) : (
             <RecommendedProducts />
           )}
+        </div>
+      </section>
+
+      {/* How to order */}
+      <section className="bg-lavan-navy text-white" aria-labelledby="how-to-order">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-16">
+          <h2 id="how-to-order" className="text-[30px] font-light">איך מזמינים</h2>
+          <ol className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[
+              { title: "פותחים חשבון לקוח", text: "ורואים מחירי קבלן" },
+              { title: "מזמינים עד 15:00", text: "באתר או בוואטסאפ" },
+              { title: "מקבלים באתר הבנייה", text: "ביום שלמחרת, לפי ימי החלוקה" },
+            ].map((step, i) => (
+              <li key={step.title} className="flex flex-col gap-1.5 border-t border-lavan-gold pt-[18px]">
+                <span className="font-latin text-sm tracking-[0.1em] text-lavan-goldL">{`0${i + 1}`}</span>
+                <span className="text-lg font-medium">{step.title}</span>
+                <span className="text-lavan-mist">{step.text}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
