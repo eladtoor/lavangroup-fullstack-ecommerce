@@ -7,7 +7,11 @@ require("dotenv").config({ path: "../.env" });
 const mongoose = require("mongoose");
 const CategorySeoText = require("../models/categorySeoTextModel");
 
-const MONGO_URI = process.env.MONGO_URI || "mongodb+srv://lavangroupapp:p4BbkGE9wpui2pqX@lavangroup.x5h3w.mongodb.net/lavanGroupDB";
+const MONGO_URI = process.env.MONGO_URI;
+if (!MONGO_URI) {
+  console.error("MONGO_URI is not set. Add it to server/.env before running this script.");
+  process.exit(1);
+}
 
 // SEO content data for all categories and subcategories
 const seoData = [
