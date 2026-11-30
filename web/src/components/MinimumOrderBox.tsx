@@ -52,6 +52,10 @@ export default function MinimumOrderBox() {
           </div>
         ))}
       </dl>
+      <p className="flex items-center gap-2 text-[13px] text-lavan-goldD">
+        <span className="h-px w-4 bg-lavan-gold" aria-hidden="true" />
+        הובלה חינם בהזמנה מעל המינימום*
+      </p>
       <Link href="/delivery-days" className="text-sm text-lavan-goldD underline underline-offset-4 hover:text-lavan-navy">
         ימי חלוקה לפי אזור
       </Link>

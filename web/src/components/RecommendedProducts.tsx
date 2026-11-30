@@ -61,14 +61,14 @@ export default function RecommendedProducts() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="bg-white rounded-2xl shadow-xl p-6 border-2 border-gray-200">
+      <div className="bg-lavan-sand2 p-6 md:p-8 border border-lavan-line">
         {/* Header */}
         <div className="flex items-center justify-center gap-3 mb-6">
-          <Sparkles className="w-8 h-8 text-primary" />
-          <h2 className="text-3xl font-extrabold text-gray-900">
+          <Sparkles className="w-6 h-6 text-lavan-gold" />
+          <h2 className="text-[28px] md:text-[30px] font-normal text-lavan-navy">
             מוצרים מומלצים
           </h2>
-          <Sparkles className="w-8 h-8 text-primary" />
+          <Sparkles className="w-6 h-6 text-lavan-gold" />
         </div>
 
         {/* Products Grid */}

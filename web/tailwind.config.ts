@@ -25,6 +25,8 @@ const config: Config = {
           line: '#E6E2D8',
           muted: '#4A5468',
           mist: '#C9CFDA',
+          sand: '#EDE6D6',
+          sand2: '#F3EEE4',
         },
         primary: {
           DEFAULT: '#ef4444', // red-500

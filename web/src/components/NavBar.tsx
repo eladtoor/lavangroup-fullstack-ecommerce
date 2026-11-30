@@ -249,35 +249,11 @@ export default function NavBar() {
               דף הבית
             </Link>
             <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/lavan-group"
-              title="LAVAN Group – הקבוצה"
-              className="px-4 py-2 text-lavan-navy2 bg-lavan-gold hover:bg-lavan-goldL rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              LAVAN Group
-            </Link>
-            <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/articles"
-              title="מאמרים ומדריכים מקצועיים"
-              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              מאמרים
-            </Link>
-            <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/contact"
-              title="ייעוץ טכני והצעת מחיר"
-              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              ייעוץ טכני
-            </Link>
-            <span className="text-lavan-navy3">|</span>
-            
             {/* Main Category with Mega Menu */}
             {categoriesArray.length > 0 && (
               <div className="relative group">
-                <button className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold flex items-center gap-2">
+                <button className="px-5 py-2 text-lavan-navy2 bg-lavan-gold hover:bg-lavan-goldL rounded transition-colors whitespace-nowrap font-semibold flex items-center gap-2" aria-haspopup="true">
+                  <i className="fas fa-paint-roller text-sm" aria-hidden="true"></i>
                   {companyName}
                   <i className="fas fa-chevron-down text-xs group-hover:rotate-180 transition-transform"></i>
                 </button>
@@ -304,6 +280,30 @@ export default function NavBar() {
                 </div>
               </div>
             )}
+            <span className="text-lavan-navy3">|</span>
+            <Link
+              href="/lavan-group"
+              title="LAVAN Group – הקבוצה"
+              className="px-4 py-2 text-lavan-goldL border border-lavan-gold hover:bg-lavan-gold hover:text-lavan-navy2 rounded transition-colors whitespace-nowrap font-semibold"
+            >
+              LAVAN Group
+            </Link>
+            <span className="text-lavan-navy3">|</span>
+            <Link
+              href="/articles"
+              title="מאמרים ומדריכים מקצועיים"
+              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
+            >
+              מאמרים
+            </Link>
+            <span className="text-lavan-navy3">|</span>
+            <Link
+              href="/contact"
+              title="ייעוץ טכני והצעת מחיר"
+              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
+            >
+              ייעוץ טכני
+            </Link>
           </div>
         </div>
       </nav>

@@ -28,7 +28,7 @@ export default function AccessibilityWidget() {
       icon: "",
       access: "https://vee-crm.com/",
       styles: {
-        primary_color: "#f69623",
+        primary_color: "#1B2B4B",
         secondary_color: "#000000",
         background_color: "#f6f6f6",
         primary_text_color: "#636363",
@@ -43,7 +43,7 @@ export default function AccessibilityWidget() {
         toggler_icon_color: "#ffffff",
       },
       links: {
-        acc_policy: "",
+        acc_policy: "https://www.lavangroup.co.il/accessibility",
         additional_link: "https://vee.co.il/pricing/",
       },
       options: {

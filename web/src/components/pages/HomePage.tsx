@@ -9,6 +9,15 @@ import { maybeFetchCategories } from "@/lib/redux/actions/categoryActions";
 import { FiShoppingCart } from "react-icons/fi";
 import HeroStats from "@/components/HeroStats";
 import MinimumOrderBox from "@/components/MinimumOrderBox";
+import Link from "next/link";
+import { buildCategoryUrl } from "@/lib/category-slugs";
+
+// Quick-order shortcuts: one per material group (the groups the minimum order is set by).
+const QUICK_ORDER_GROUPS = [
+  { label: "צבעים ומוצרים נלווים", category: "צבעים לקירות פנים" },
+  { label: "אבקות: דבקים וטיח", category: "חומרי בנייה" },
+  { label: "גבס ומסלולים", category: "מוצרי גבס" },
+];
 
 // Code split non-critical components to reduce initial bundle size
 // These components are below the fold and can be loaded lazily
@@ -61,8 +70,25 @@ export default function HomePage() {
     <div className="overflow-x-hidden bg-lavan-ivory" dir="rtl">
       {/* Hero */}
       <section className="bg-lavan-ivory pt-[64px] md:pt-[136px] text-lavan-navy">
-        <div className="bg-lavan-navy2 px-4 py-2 text-center text-[13px] tracking-wide text-lavan-goldL">
-          הזמנה עד 15:00 · אספקה ביום שלמחרת לפי ימי החלוקה באזור · 050-5342813
+        <div className="bg-lavan-navy2 px-4 py-3">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-[13px] tracking-wide">
+            <span className="text-lavan-goldL">
+              <span className="font-medium text-white">הזמנה מהירה:</span> מזמינים עד 15:00, מקבלים מחר
+              <span aria-hidden="true">*</span>
+              <span className="sr-only">(כפוף למלאי ולאזורי החלוקה)</span>
+            </span>
+            <nav aria-label="הזמנה מהירה לפי קבוצת חומרים" className="flex flex-wrap justify-center gap-2">
+              {QUICK_ORDER_GROUPS.map((g) => (
+                <Link
+                  key={g.label}
+                  href={buildCategoryUrl("טמבור", g.category)}
+                  className="border border-lavan-gold/60 px-3.5 py-1.5 text-white transition-colors hover:border-lavan-gold hover:bg-lavan-gold hover:text-lavan-navy2"
+                >
+                  {g.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-end gap-12 px-6 pb-14 pt-14 md:pt-[72px]">
           <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
@@ -115,6 +141,9 @@ export default function HomePage() {
             <MinimumOrderBox />
           </div>
         </div>
+        <p className="mx-auto max-w-[1200px] px-6 pb-8 text-xs text-lavan-muted">
+          * אספקה ביום שלמחרת והובלה חינם כפופות למלאי זמין וקיים ולאזורי החלוקה.
+        </p>
       </section>
 
       {/* Carousel Section */}
@@ -164,7 +193,7 @@ export default function HomePage() {
 
       {/* Products Section */}
       <section
-        className="bg-white py-12 border-b border-gray-200"
+        className="bg-lavan-ivory py-12"
         style={{ contentVisibility: "auto" }}
       >
         <div className="container mx-auto px-4">

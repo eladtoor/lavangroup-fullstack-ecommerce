@@ -214,8 +214,8 @@ export default function ProductDetails({
               key={value}
               className={`px-4 py-2 border rounded-lg cursor-pointer transition-all ${
                 selectedAttributes[attributeName] === value
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                  : 'bg-white hover:bg-gray-50 border-gray-300 hover:border-blue-400'
+                  ? 'bg-lavan-navy text-white border-lavan-navy shadow-sm'
+                  : 'bg-white hover:bg-lavan-sand2 border-lavan-line hover:border-lavan-gold'
               }`}
             >
               <input
@@ -354,7 +354,7 @@ export default function ProductDetails({
 
       {/* Image Section - Left Column on Desktop */}
       {mode === 'page' && product.תמונות && (
-        <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+        <div className="bg-lavan-sand2 p-4 border border-lavan-line">
           <div className="relative w-full h-[500px]">
             <Image
               src={
@@ -401,14 +401,14 @@ export default function ProductDetails({
         )}
 
         {mode === 'page' && (
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+          <h1 className="text-3xl md:text-4xl font-normal text-lavan-navy mb-4">
             {product.שם}
           </h1>
         )}
 
         {productMaterialGroup && (
           <div className="mb-4">
-            <span className="inline-flex items-center rounded-full bg-gray-900 text-white px-4 py-1.5 text-sm font-medium">
+            <span className="inline-flex items-center bg-lavan-sand text-lavan-navy border border-lavan-line px-4 py-1.5 text-sm font-medium">
               {productMaterialGroup}
             </span>
           </div>
@@ -433,7 +433,7 @@ export default function ProductDetails({
         )}
 
         {!isDigitalCatalog && (
-          <div className={mode === 'modal' ? '' : 'bg-white border border-gray-200 rounded-xl p-6 space-y-6'}>
+          <div className={mode === 'modal' ? '' : 'bg-white border border-lavan-line p-6 space-y-6'}>
             {/* Price Section */}
             <div className={mode === 'modal' ? 'mt-3 sm:mt-4 text-center' : ''}>
               {!hasBasePrice && !hasVariationPricing ? (
@@ -525,8 +525,8 @@ export default function ProductDetails({
                           key={quantity}
                           className={`px-4 py-2 border-2 rounded-lg cursor-pointer transition-all font-semibold ${
                             selectedQuantity === quantity
-                              ? 'bg-orange-50 text-orange-700 border-orange-500 shadow-sm'
-                              : 'bg-white text-gray-800 hover:bg-gray-50 border-gray-300 hover:border-orange-400'
+                              ? 'bg-lavan-sand text-lavan-navy border-lavan-gold shadow-sm'
+                              : 'bg-white text-lavan-navy hover:bg-lavan-sand2 border-lavan-line hover:border-lavan-gold'
                           }`}
                         >
                           <input
@@ -553,7 +553,7 @@ export default function ProductDetails({
                     <div className={mode === 'modal' ? 'flex gap-2 mt-2 justify-center' : 'flex gap-2'}>
                       <label
                         className={`px-4 py-2 border rounded-lg cursor-pointer transition-all ${
-                          craneUnload === true ? 'bg-blue-600 text-white border-blue-600' : 'bg-white hover:bg-gray-50 border-gray-300'
+                          craneUnload === true ? 'bg-lavan-navy text-white border-lavan-navy' : 'bg-white hover:bg-lavan-sand2 border-lavan-line'
                         }`}
                       >
                         <input
@@ -567,7 +567,7 @@ export default function ProductDetails({
                       </label>
                       <label
                         className={`px-4 py-2 border rounded-lg cursor-pointer transition-all ${
-                          craneUnload === false ? 'bg-blue-600 text-white border-blue-600' : 'bg-white hover:bg-gray-50 border-gray-300'
+                          craneUnload === false ? 'bg-lavan-navy text-white border-lavan-navy' : 'bg-white hover:bg-lavan-sand2 border-lavan-line'
                         }`}
                       >
                         <input
@@ -613,7 +613,7 @@ export default function ProductDetails({
                   className={`w-full py-4 rounded-lg font-bold transition-all text-lg ${
                     disableAddToCart
                       ? 'bg-gray-300 text-gray-600 cursor-not-allowed'
-                      : 'bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transform hover:-translate-y-0.5'
+                      : 'bg-lavan-navy hover:bg-lavan-navy3 text-white shadow-md hover:shadow-lg'
                   }`}
                   title="הוסף לעגלה"
                 >
@@ -627,7 +627,7 @@ export default function ProductDetails({
             {mode === 'page' && (
               <a
                 href={`/contact?product=${encodeURIComponent(String(product['שם'] || ''))}`}
-                className="mt-3 flex w-full items-center justify-center rounded-lg border-2 border-orange-600 py-3 font-bold text-orange-700 hover:bg-orange-50 transition"
+                className="mt-3 flex w-full items-center justify-center rounded-lg border border-lavan-gold py-3 font-bold text-lavan-goldD hover:bg-lavan-sand2 transition"
                 title="הצעת מחיר לכמות או ייעוץ טכני על המוצר"
               >
                 הצעת מחיר לכמות / ייעוץ טכני

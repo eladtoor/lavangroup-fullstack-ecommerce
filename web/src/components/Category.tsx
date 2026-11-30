@@ -35,7 +35,7 @@ export default function Category({ title, subcategories }: CategoryProps) {
 
   return (
     <div className="w-full">
-      <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-6 pb-3 border-b-2 border-gray-300">
+      <h2 className="text-2xl md:text-[30px] font-normal text-lavan-navy mb-6 pb-3 border-b border-lavan-line">
         {title}
       </h2>
 
@@ -55,7 +55,7 @@ export default function Category({ title, subcategories }: CategoryProps) {
                 key={index}
                 title={`עבור לקטגוריית ${subcategory.categoryName} - מגוון מוצרים איכותיים`}
                 aria-label={`עבור לקטגוריית ${subcategory.categoryName}`}
-                className="flex flex-col items-center bg-white border border-gray-200 rounded-lg p-3 md:p-4 transition-all duration-200 hover:shadow-lg hover:border-orange-500"
+                className="flex flex-col items-center bg-lavan-sand border border-lavan-line p-3 md:p-4 transition-colors duration-200 hover:border-lavan-gold hover:bg-lavan-sand2"
                 onClick={() => moveToSubcategory(subcategory.categoryName)}
               >
                 <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden mb-2 aspect-square">
@@ -70,7 +70,7 @@ export default function Category({ title, subcategories }: CategoryProps) {
                   />
                 </div>
 
-                <p className="text-xs md:text-sm font-medium text-gray-900 text-center line-clamp-2">
+                <p className="text-xs md:text-sm font-medium text-lavan-navy text-center line-clamp-2">
                   {subcategory.categoryName}
                 </p>
               </button>
