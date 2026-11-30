@@ -60,7 +60,7 @@ export default function HomePage() {
   return (
     <div className="overflow-x-hidden bg-lavan-ivory" dir="rtl">
       {/* Hero */}
-      <section className="bg-lavan-ivory pt-[120px] md:pt-[136px] text-lavan-navy">
+      <section className="bg-lavan-ivory pt-[64px] md:pt-[136px] text-lavan-navy">
         <div className="bg-lavan-navy2 px-4 py-2 text-center text-[13px] tracking-wide text-lavan-goldL">
           הזמנה עד 15:00 · אספקה ביום שלמחרת לפי ימי החלוקה באזור · 050-5342813
         </div>
@@ -79,7 +79,7 @@ export default function HomePage() {
             <div className="mt-2 flex flex-wrap gap-3">
               <a
                 href="#categories"
-                className="bg-lavan-navy px-7 py-4 text-[15px] tracking-wide text-white transition-colors hover:bg-lavan-navy3"
+                className="grow text-center sm:grow-0 bg-lavan-navy px-7 py-4 text-[15px] tracking-wide text-white transition-colors hover:bg-lavan-navy3"
               >
                 קטלוג מוצרים
               </a>
@@ -87,7 +87,7 @@ export default function HomePage() {
                 href={`https://wa.me/972505342813?text=${encodeURIComponent("שלום, אשמח להצעת מחיר על חומרים")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border border-lavan-navy px-7 py-[15px] text-[15px] tracking-wide text-lavan-navy transition-colors hover:bg-lavan-navy hover:text-white"
+                className="grow text-center sm:grow-0 border border-lavan-navy px-7 py-[15px] text-[15px] tracking-wide text-lavan-navy transition-colors hover:bg-lavan-navy hover:text-white"
               >
                 הצעת מחיר בוואטסאפ
               </a>
@@ -95,7 +95,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setIsQuickCartOpen(true)}
-                  className="bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
+                  className="grow text-center sm:grow-0 bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
                 >
                   הזמנת חומרים
                 </button>
@@ -103,7 +103,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleLoginClick}
-                  className="bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
+                  className="grow text-center sm:grow-0 bg-lavan-gold px-7 py-4 text-[15px] font-medium tracking-wide text-lavan-navy2 transition-colors hover:bg-lavan-goldL"
                 >
                   הזמנת חומרים
                 </button>

@@ -98,7 +98,7 @@ export default function NavBar() {
   };
 
   return (
-    <header className="fixed top-0 w-full z-40 shadow-lg text-xl bg-lavan-navy overflow-visible h-[120px] md:h-[136px]">
+    <header className="fixed top-0 w-full z-40 shadow-lg text-xl bg-lavan-navy overflow-visible h-[64px] md:h-[136px]">
       {/* Top Bar - Logo + Search + Icons - explicit height to prevent CLS */}
       <div className="flex items-center justify-between gap-4 px-4 md:px-8 py-3 mx-auto relative border-b border-lavan-navy3 h-[64px]">
         {/* Mobile Menu Button */}
