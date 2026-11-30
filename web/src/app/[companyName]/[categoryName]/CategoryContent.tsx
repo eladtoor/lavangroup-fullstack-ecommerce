@@ -19,6 +19,23 @@ interface SeoText {
 const getBaseUrl = () =>
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
+// Subcategories shown first on a category page, in this order; the rest keep their stored order.
+const SUBCATEGORY_ORDER: Record<string, string[]> = {
+  'צבעים לקירות פנים': ['צבע', 'אפקטים'],
+  'מוצרי גבס': ['לוחות גבס', 'ניצבים ומסלולים', 'קונסטרוקציה לגבס וטיח', 'ברגים לגבס', 'חומרי בידוד', 'פתחי שירות'],
+};
+
+function sortSubCategories(categoryName: string, subCategories: any[]): any[] {
+  const order = SUBCATEGORY_ORDER[categoryName];
+  if (!order) return subCategories;
+  const rank = (name: string) => {
+    const i = order.indexOf(name);
+    return i === -1 ? order.length : i;
+  };
+  // Array sort is stable, so subcategories outside the list keep their original order.
+  return [...subCategories].sort((a, b) => rank(a.subCategoryName) - rank(b.subCategoryName));
+}
+
 export default function CategoryContent() {
   const params = useParams();
   const router = useRouter();
@@ -155,7 +172,7 @@ export default function CategoryContent() {
   }
 
   const isDigitalCatalogCategory = categoryName === 'קטלוגים דיגיטלים להורדה';
-  const subCategories = currentCategory.subCategories || [];
+  const subCategories = sortSubCategories(currentCategory.categoryName?.trim(), currentCategory.subCategories || []);
   // Products are fetched on-demand via separate API call (faster loading)
 
   const breadcrumbItems = [
@@ -203,11 +220,11 @@ export default function CategoryContent() {
               return (
                 <article
                   key={index}
-                  className="bg-gray-100 p-4 rounded-lg shadow hover:shadow-md transition-all hover:scale-105 flex flex-col items-center"
+                  className="bg-lavan-sand border border-lavan-line p-4 transition-colors hover:border-lavan-gold hover:bg-lavan-sand2 flex flex-col items-center"
                   style={{ willChange: 'transform' }}
                 >
                   <Link href={href} className="flex flex-col items-center w-full">
-                  <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-gray-300 hover:border-primary transition aspect-square">
+                  <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-white hover:border-lavan-gold transition aspect-square">
                     <Image
                       src={imageSrc}
                       alt={`${subcategory.subCategoryName} - ${currentCategory.categoryName} | לבן גרופ חומרי בניין`}
@@ -218,7 +235,7 @@ export default function CategoryContent() {
                       sizes="(max-width: 640px) 128px, 128px"
                     />
                   </div>
-                  <p className="mt-3 text-lg font-semibold text-gray-800">
+                  <p className="mt-3 text-lg font-medium text-lavan-navy">
                     {subcategory.subCategoryName}
                   </p>
                   </Link>
