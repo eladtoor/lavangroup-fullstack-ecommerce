@@ -36,6 +36,42 @@ function getCompanyName(categories: any): string {
   return 'טמבור';
 }
 
+// Short labels for the category bar (the full names stay in the links' titles and on the category pages).
+const SHORT_CATEGORY_NAMES: Record<string, string> = {
+  'צבעים לקירות פנים': 'צבעי פנים',
+  'צבעים לקירות חוץ': 'צבעי חוץ',
+  'חומרי הכנה ומילוי': 'הכנה ומילוי',
+  'צבעים למתכת': 'צבעי מתכת',
+  'צבעים לעץ': 'צבעי עץ',
+  'צבעי תעשיה': 'צבעי תעשייה',
+  'אביזרים לצביעה ושיפוץ': 'אביזרים',
+  'קטלוגים דיגיטלים להורדה': 'קטלוגים',
+};
+
+function shortCategoryName(name: string): string {
+  return SHORT_CATEGORY_NAMES[name] ?? name;
+}
+
+// Bar order: paints first, then building materials and accessories, catalogs last.
+const CATEGORY_BAR_ORDER = [
+  'צבעים לקירות פנים',
+  'צבעים לקירות חוץ',
+  'חומרי הכנה ומילוי',
+  'צבעים למתכת',
+  'צבעים לעץ',
+  'חומרי בנייה',
+  'מוצרי גבס',
+  'עיגון ואיטום',
+  'צבעי תעשיה',
+  'אביזרים לצביעה ושיפוץ',
+  'קטלוגים דיגיטלים להורדה',
+];
+
+function barOrder(name: string): number {
+  const i = CATEGORY_BAR_ORDER.indexOf(name);
+  return i === -1 ? CATEGORY_BAR_ORDER.length - 1 : i;
+}
+
 export default function NavBar() {
   const categories = useAppSelector((state) => state.categories.categories);
   const user = useAppSelector((state) => state.user?.user);
@@ -100,7 +136,7 @@ export default function NavBar() {
   return (
     <header className="fixed top-0 w-full z-40 shadow-lg text-xl bg-lavan-navy overflow-visible h-[64px] md:h-[136px]">
       {/* Top Bar - Logo + Search + Icons - explicit height to prevent CLS */}
-      <div className="flex items-center justify-between gap-4 px-4 md:px-8 py-3 mx-auto relative border-b border-lavan-navy3 h-[64px]">
+      <div className="flex items-center justify-between gap-4 md:gap-6 px-4 md:px-8 py-3 mx-auto relative border-b border-lavan-navy3 h-[64px] max-w-[1320px]">
         {/* Mobile Menu Button */}
         <button
           className="md:hidden text-white text-2xl p-2"
@@ -116,33 +152,38 @@ export default function NavBar() {
         </Link>
 
         {/* Desktop Search Bar - Always Visible */}
-        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-3xl mx-4">
+        <form onSubmit={handleSearch} className="hidden md:flex flex-1 max-w-3xl" role="search">
           <div className="flex w-full">
             <input
               type="text"
-              placeholder="חפש מוצרים..."
+              placeholder="חיפוש מוצר, מק״ט או מותג"
+              aria-label="חיפוש מוצר, מק״ט או מותג"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 px-4 py-2 rounded-r-lg border-none focus:ring-2 focus:ring-lavan-gold text-gray-900 text-base"
+              className="flex-1 min-w-0 h-[44px] px-4 border border-lavan-navy3 focus:outline-none focus:ring-2 focus:ring-lavan-gold text-lavan-navy text-[15px] placeholder:text-lavan-muted"
               dir="rtl"
             />
             <button
               type="submit"
-              className="bg-lavan-gold hover:bg-lavan-goldL text-lavan-navy2 px-6 py-2 rounded-l-lg transition-colors flex items-center justify-center"
+              className="h-[44px] bg-lavan-gold hover:bg-lavan-goldL text-lavan-navy2 px-6 text-base font-medium transition-colors"
             >
-              <i className="fa fa-search text-lg"></i>
+              חיפוש
             </button>
           </div>
         </form>
 
         {/* Desktop Icons - Right Side */}
-        <div className="hidden md:flex justify-end items-center gap-6 flex-shrink-0 ml-8">
+        <div className="hidden md:flex justify-end items-center gap-5 flex-shrink-0 text-[15px]">
+          <Link href="/lavan-group" title="LAVAN Group – הקבוצה" className="hidden xl:inline text-lavan-goldL hover:text-white whitespace-nowrap">LAVAN Group</Link>
+          <Link href="/articles" title="מאמרים ומדריכים מקצועיים" className="hidden xl:inline text-white hover:text-lavan-goldL whitespace-nowrap">מאמרים</Link>
+          <Link href="/contact" title="ייעוץ טכני והצעת מחיר" className="hidden xl:inline text-white hover:text-lavan-goldL whitespace-nowrap">ייעוץ טכני</Link>
           <TranslateButton />
 
           {!loadingUser && user ? (
             <div className="relative group">
-              <button className="text-white hover:text-lavan-goldL text-2xl">
-                <i className="fa fa-user"></i>
+              <button className="text-white hover:text-lavan-goldL whitespace-nowrap flex items-center gap-1.5">
+                החשבון שלי
+                <i className="fas fa-chevron-down text-[10px]" aria-hidden="true"></i>
               </button>
               <div className="absolute top-full right-1/2 translate-x-1/2 mt-0 hidden group-hover:block bg-lavan-navy backdrop-blur-sm pt-2 p-4 shadow-xl rounded-lg z-50 border border-lavan-navy3 min-w-[200px]">
                 <div className="flex flex-col gap-4">
@@ -176,8 +217,8 @@ export default function NavBar() {
               </div>
             </div>
           ) : (
-            <Link href="/login" className="text-white hover:text-lavan-goldL text-2xl">
-              <i className="fa fa-user"></i>
+            <Link href="/login" className="text-white hover:text-lavan-goldL whitespace-nowrap">
+              כניסת לקוחות
             </Link>
           )}
 
@@ -211,12 +252,9 @@ export default function NavBar() {
             </div>
           )}
 
-          <button
-            onClick={() => router.push('/cart')}
-            className="text-white hover:text-lavan-goldL text-2xl"
-          >
-            <i className="fa fa-shopping-cart"></i>
-          </button>
+          <Link href="/cart" className="text-white hover:text-lavan-goldL whitespace-nowrap">
+            העגלה
+          </Link>
         </div>
 
         {/* Mobile Icons */}
@@ -237,73 +275,62 @@ export default function NavBar() {
       </div>
 
       {/* Categories Bar - Desktop Only */}
-      <nav className="hidden md:block bg-lavan-navy2 border-t border-lavan-navy3">
-        <div className="px-4 md:px-8 py-2">
-          <div className="flex items-center gap-1">
-            <Link
-              href="/"
-              title="חזור לדף הבית"
-              className="flex items-center gap-2 px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              <i className="fas fa-home"></i>
-              דף הבית
-            </Link>
-            <span className="text-lavan-navy3">|</span>
+      <nav className="hidden md:block bg-lavan-navy border-t border-lavan-navy3" aria-label="קטגוריות">
+        <div className="mx-auto max-w-[1320px] px-4 md:px-8 h-[72px] flex items-center gap-x-5 lg:gap-x-6 text-[15px]">
+          <Link
+            href="/"
+            title="חזור לדף הבית"
+            className="flex items-center gap-2 text-white hover:text-lavan-goldL whitespace-nowrap"
+          >
+            <i className="fas fa-home" aria-hidden="true"></i>
+            דף הבית
+          </Link>
             {/* Main Category with Mega Menu */}
-            {categoriesArray.length > 0 && (
-              <div className="relative group">
-                <button className="px-5 py-2 text-lavan-navy2 bg-lavan-gold hover:bg-lavan-goldL rounded transition-colors whitespace-nowrap font-semibold flex items-center gap-2" aria-haspopup="true">
-                  <i className="fas fa-paint-roller text-sm" aria-hidden="true"></i>
-                  {companyName}
-                  <i className="fas fa-chevron-down text-xs group-hover:rotate-180 transition-transform"></i>
-                </button>
-                
-                {/* Mega Menu - Full Width */}
-                <div className="absolute top-full right-0 hidden group-hover:block bg-lavan-navy2 shadow-2xl border-t-2 border-lavan-gold z-50 min-w-[800px]">
-                  <div className="grid grid-cols-4 gap-4 p-6">
-                    {categoriesArray.map((category: any, idx) => (
-                      <Link
-                        key={idx}
-                        href={buildCategoryUrl(companyName, category.categoryName)}
-                        title={`עבור לקטגוריית ${category.categoryName} - מוצרים איכותיים במחירים מיוחדים`}
-                        className="block px-4 py-3 text-white bg-lavan-navy3/50 hover:bg-lavan-navy3 rounded-lg transition-colors border border-lavan-navy3 hover:border-lavan-gold"
-                      >
-                        <div className="font-semibold mb-1">{category.categoryName}</div>
-                        {category.subCategories && category.subCategories.length > 0 && (
-                          <div className="text-xs text-lavan-mist">
-                            {category.subCategories.length} תתי קטגוריות
-                          </div>
-                        )}
-                      </Link>
-                    ))}
-                  </div>
+          {categoriesArray.length > 0 && (
+            <div className="relative group">
+              <button className="px-5 py-2.5 text-lavan-navy2 bg-lavan-gold hover:bg-lavan-goldL rounded transition-colors whitespace-nowrap font-semibold flex items-center gap-2" aria-haspopup="true">
+                <i className="fas fa-paint-roller text-sm" aria-hidden="true"></i>
+                {companyName}
+                <i className="fas fa-chevron-down text-xs group-hover:rotate-180 transition-transform"></i>
+              </button>
+              
+              {/* Mega Menu - Full Width */}
+              <div className="absolute top-full right-0 hidden group-hover:block group-focus-within:block bg-lavan-navy2 shadow-2xl border-t-2 border-lavan-gold z-50 w-[min(960px,90vw)]">
+                <div className="grid grid-cols-4 gap-4 p-6">
+                  {categoriesArray.map((category: any, idx) => (
+                    <Link
+                      key={idx}
+                      href={buildCategoryUrl(companyName, category.categoryName)}
+                      title={`עבור לקטגוריית ${category.categoryName} - מוצרים איכותיים במחירים מיוחדים`}
+                      className="block px-4 py-3 text-white bg-lavan-navy3/50 hover:bg-lavan-navy3 rounded-lg transition-colors border border-lavan-navy3 hover:border-lavan-gold"
+                    >
+                      <div className="font-semibold mb-1">{category.categoryName}</div>
+                      {category.subCategories && category.subCategories.length > 0 && (
+                        <div className="text-xs text-lavan-mist">
+                          {category.subCategories.length} תתי קטגוריות
+                        </div>
+                      )}
+                    </Link>
+                  ))}
                 </div>
               </div>
-            )}
-            <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/lavan-group"
-              title="LAVAN Group – הקבוצה"
-              className="px-4 py-2 text-lavan-goldL border border-lavan-gold hover:bg-lavan-gold hover:text-lavan-navy2 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              LAVAN Group
-            </Link>
-            <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/articles"
-              title="מאמרים ומדריכים מקצועיים"
-              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              מאמרים
-            </Link>
-            <span className="text-lavan-navy3">|</span>
-            <Link
-              href="/contact"
-              title="ייעוץ טכני והצעת מחיר"
-              className="px-4 py-2 text-white hover:bg-lavan-navy3 rounded transition-colors whitespace-nowrap font-semibold"
-            >
-              ייעוץ טכני
-            </Link>
+            </div>
+          )}
+          <div className="flex min-w-0 items-center gap-x-5 lg:gap-x-6 overflow-x-auto [scrollbar-width:none]">
+            {[...categoriesArray]
+              .sort((a: any, b: any) => barOrder(a.categoryName) - barOrder(b.categoryName))
+              .map((category: any) => (
+              <Link
+                key={category.categoryName}
+                href={buildCategoryUrl(companyName, category.categoryName)}
+                title={`עבור לקטגוריית ${category.categoryName}`}
+                className={`whitespace-nowrap transition-colors ${
+                  category.categoryName.startsWith('קטלוגים') ? 'text-lavan-goldL hover:text-white' : 'text-lavan-mist hover:text-white'
+                }`}
+              >
+                {shortCategoryName(category.categoryName)}
+              </Link>
+            ))}
           </div>
         </div>
       </nav>
