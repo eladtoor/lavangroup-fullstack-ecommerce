@@ -80,7 +80,18 @@ export default function Footer() {
         </div>
 
         <LinkColumn heading="החנות" links={storeLinks} />
-        <LinkColumn heading="קבוצת לבן" links={GROUP_LINKS} />
+        <div className="flex flex-col gap-4">
+          <LinkColumn heading="קבוצת לבן" links={GROUP_LINKS} />
+          <a
+            href="https://lavan.pl"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[15px] text-lavan-goldL transition-colors hover:text-white"
+          >
+            האתר שלנו בפולין: lavan.pl <span aria-hidden="true">↗</span>
+            <span className="sr-only">(נפתח בחלון חדש)</span>
+          </a>
+        </div>
         <LinkColumn heading="מידע" links={INFO_LINKS} />
       </div>
 

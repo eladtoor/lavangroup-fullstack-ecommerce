@@ -61,9 +61,24 @@ export default function HeroStats() {
   }, []);
 
   return (
-    <div className="grid grid-cols-2 gap-5 bg-lavan-navy p-7 text-white">
-      <Stat end={stats.supplyPoints} label="נקודות אספקה בישראל" />
-      <Stat end={stats.clients} label="לקוחות" />
+    <div className="flex flex-col gap-6 bg-lavan-navy p-7 text-white">
+      <div className="grid grid-cols-2 gap-5">
+        <Stat end={stats.supplyPoints} label="נקודות אספקה" />
+        <Stat end={stats.clients} label="לקוחות חוזרים" />
+      </div>
+      <div className="flex flex-col gap-2 border-t border-lavan-navy3 pt-4 text-sm">
+        <span className="text-lavan-mist">חלק מקבוצת LAVAN · ישראל · פולין · גרמניה</span>
+        <a
+          href="https://lavan.pl"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 self-start text-lavan-goldL transition-colors hover:text-white"
+        >
+          לאתר שלנו בפולין: LAVAN PL
+          <span aria-hidden="true">↗</span>
+          <span className="sr-only">(נפתח בחלון חדש)</span>
+        </a>
+      </div>
     </div>
   );
 }
