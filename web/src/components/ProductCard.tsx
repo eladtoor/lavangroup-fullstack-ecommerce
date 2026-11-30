@@ -31,11 +31,11 @@ export default function ProductCard({
   const getMaterialGroupColor = (group: string) => {
     switch (group) {
       case 'Colors and Accessories':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-lavan-navy text-white border-lavan-navy';
       case 'Powders':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
+        return 'bg-lavan-sand text-lavan-goldD border-lavan-gold';
       case 'Gypsum and Tracks':
-        return 'bg-green-100 text-green-800 border-green-300';
+        return 'bg-white text-lavan-navy border-lavan-navy3';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-300';
     }
@@ -58,7 +58,7 @@ export default function ProductCard({
       aria-label={`פתח מוצר: ${product.שם}`}
     >
       <article
-        className="relative bg-white rounded-lg border border-gray-900 overflow-visible hover:scale-110 transition-all duration-300 hover:shadow-lg cursor-pointer p-4 flex flex-col items-center w-56 h-56 sm:w-60 sm:h-80"
+        className="relative bg-white border border-lavan-line overflow-visible hover:-translate-y-1 transition-all duration-300 hover:shadow-lg hover:border-lavan-gold cursor-pointer p-4 flex flex-col items-center w-56 h-56 sm:w-60 sm:h-80"
         style={{ willChange: 'transform' }}
         itemScope
         itemType="https://schema.org/Product"
@@ -70,7 +70,7 @@ export default function ProductCard({
           </div>
         )}
 
-        <div className="w-full h-32 sm:h-40 bg-gray-100 flex justify-center items-center rounded-md overflow-hidden flex-shrink-0 mb-2 relative">
+        <div className="w-full h-32 sm:h-40 bg-lavan-sand2 flex justify-center items-center overflow-hidden flex-shrink-0 mb-2 relative">
           {product.תמונות ? (
             <Image
               src={
@@ -90,18 +90,18 @@ export default function ProductCard({
           )}
         </div>
 
-        <h3 className="text-base sm:text-lg font-semibold text-gray-800 text-center line-clamp-2 mb-1">
+        <h3 className="text-base sm:text-lg font-medium text-lavan-navy text-center line-clamp-2 mb-1">
           {product.שם}
         </h3>
 
         <div className="hidden sm:block flex-1 overflow-hidden">
-          <p className="text-xs text-gray-600 text-center line-clamp-2">
+          <p className="text-xs text-lavan-muted text-center line-clamp-2">
             {cleanDescription(product['תיאור קצר'], 100)}
           </p>
         </div>
 
         <div className="text-center mt-auto pt-2">
-          <span className="text-blue-600 text-sm font-medium hover:underline">הצג עוד</span>
+          <span className="text-lavan-goldD text-sm font-medium hover:underline">הצג עוד</span>
         </div>
       </article>
     </Link>

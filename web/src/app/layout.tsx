@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Rubik } from "next/font/google";
+import { Heebo, Jost } from "next/font/google";
 import { Providers } from "./providers";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -27,13 +27,20 @@ const Footer = dynamic(() => import("@/components/Footer"), {
   ssr: true, // Footer is important for SEO, keep SSR
 });
 
-// Site font: Rubik (Hebrew + Latin), chosen for clear prices, buttons and product names.
-const rubik = Rubik({
+// Site fonts match lavan.pl: Heebo for Hebrew text, Jost for the LAVAN wordmark and figures.
+const heebo = Heebo({
   subsets: ["hebrew", "latin"],
   display: "swap",
   preload: true,
   weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-sans",
+});
+const jost = Jost({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  weight: ["400", "500"],
+  variable: "--font-latin",
 });
 
 export const viewport: Viewport = {
@@ -41,7 +48,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,  // Allow zoom for accessibility (up to 5x)
   userScalable: true,  // Enable user zoom (accessibility requirement)
-  themeColor: "#ef4444",
+  themeColor: "#1B2B4B",
   colorScheme: "light",
   viewportFit: "cover",  // Support iPhone notch/Dynamic Island
 };
@@ -96,7 +103,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="he" dir="rtl" className={rubik.variable}>
+    <html lang="he" dir="rtl" className={`${heebo.variable} ${jost.variable}`}>
       <head>
         {/* Preconnect to external resources for faster loading */}
         <link rel="preconnect" href="https://res.cloudinary.com" />
@@ -106,7 +113,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://vee-crm.com" />
         <link rel="dns-prefetch" href="https://vee-crm.com" />
       </head>
-      <body className={`${rubik.className} flex flex-col min-h-screen`}>
+      <body className={`${heebo.className} flex flex-col min-h-screen`}>
         <GoogleTagManager />
         <Providers>
           <GTranslateScript />

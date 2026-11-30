@@ -13,8 +13,9 @@ export default function cloudinaryLoader({ src, width, quality }) {
     // Extract the base URL and path
     // Cloudinary URL format: https://res.cloudinary.com/CLOUD_NAME/image/upload/TRANSFORMATIONS/PATH
 
-    // Remove any existing transformations and add our optimized ones
-    const cloudinaryRegex = /^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)([^\/]+\/)*(.+)$/;
+    // Remove any existing transformations (segments like "f_auto,q_80") and the version ("v123/"),
+    // but keep folders: images uploaded from the admin panel live under "products/".
+    const cloudinaryRegex = /^(https?:\/\/res\.cloudinary\.com\/[^\/]+\/image\/upload\/)((?:[a-z]{1,3}_[^\/]*\/)*(?:v\d+\/)?)(.+)$/;
     const match = src.match(cloudinaryRegex);
 
     if (match) {
