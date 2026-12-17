@@ -278,10 +278,13 @@ function expectedGross(payload) {
 async function getDocumentSample(docnum) {
   const cfg = await getConfig();
   const docs = asList(await callApi(cfg, { action: "get_documents_full", num: 0 }, 30000));
+  // Rows come back wrapped ({"0": {...}}); search the serialized row instead of guessing the shape.
+  const re = new RegExp(`"(docnum|num)":"?${String(docnum).replace(/\D/g, "")}"?[,}]`);
   return {
     total: docs.length,
     keys: docs[0] ? Object.keys(docs[0]) : [],
-    matches: docs.filter((d) => d && String(d.docnum ?? d.num) === String(docnum)).slice(0, 4),
+    matches: docs.filter((d) => re.test(JSON.stringify(d))).slice(0, 4),
+    latest: docs.slice(-2),
   };
 }
 
