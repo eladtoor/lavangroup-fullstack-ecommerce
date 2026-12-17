@@ -147,7 +147,7 @@ async function finalizeOrder(orderId, source = "unknown") {
     }
 
     // 4. Tax invoice/receipt in AccountIT (only once switched on).
-    if (accountit.isEnabled()) {
+    if (await accountit.isEnabled()) {
       await issueInvoice(ref, { ...order, customer: { ...order.customer, email: purchase.customer.email } }, {
         paidAmount, transactionRef, amountMismatch, userId: order.userId,
       });

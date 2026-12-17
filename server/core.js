@@ -41,6 +41,7 @@ const siteStatsRoutes = require("./routes/siteStatsRoutes");
 const imageProxyRoutes = require("./routes/imageProxyRoutes");
 const categorySeoTextRoutes = require("./routes/categorySeoTextRoutes");
 const leadRoutes = require("./routes/leadRoutes");
+const invoiceSettingsRoutes = require("./routes/invoiceSettingsRoutes");
 
 // ============ CONFIGURATION ============
 const CORS_ORIGINS = [
@@ -156,6 +157,7 @@ function setupRoutes(app) {
   app.use("/api/site-stats", siteStatsRoutes);
   app.use("/api/category-seo-text", categorySeoTextRoutes);
   app.use("/api/leads", leadRoutes);
+  app.use("/api/invoice-settings", invoiceSettingsRoutes); // admin-only inside
 
   // Health check
   app.get("/health", (req, res) => res.status(200).send("ok"));

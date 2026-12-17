@@ -2,7 +2,9 @@
  * AccountIT Direct API — issues the tax invoice/receipt (doctype 9) for a paid web order.
  * Docs: https://my.accountit.co.il/assets/AccountitDirectAPIUsage.html
  *
- * Env:
+ * Config comes from the admin panel (Mongo "appsettings", key "accountit") — the
+ * normal way, since the Render dashboard isn't always reachable. Env vars, when set,
+ * override the stored values (useful for local/sandbox runs):
  *   ACCOUNTIT_ENABLED       "true" to issue documents. Off by default, so deploying this
  *                           code changes nothing until the switch-over from Rivhit invoices.
  *   ACCOUNTIT_API_URL       default https://my.accountit.co.il/api_wp.php
@@ -16,15 +18,88 @@
  * (orderService) records an "issuing" marker first so a crash can't double-invoice.
  */
 const fetch = require("node-fetch");
+const AppSetting = require("../models/appSettingModel");
 
 const VAT_RATE = 0.18;
+const SETTINGS_KEY = "accountit";
+const PROD_URL = "https://my.accountit.co.il/api_wp.php";
 
-function isEnabled() {
-  return (
-    String(process.env.ACCOUNTIT_ENABLED).toLowerCase() === "true" &&
-    !!process.env.ACCOUNTIT_COMPANY_CODE &&
-    !!process.env.ACCOUNTIT_APP_KEY
-  );
+let cached = null;
+let cachedAt = 0;
+const CACHE_MS = 30 * 1000;
+
+async function readStored() {
+  if (cached && Date.now() - cachedAt < CACHE_MS) return cached;
+  const doc = await AppSetting.findOne({ key: SETTINGS_KEY }).lean();
+  cached = (doc && doc.value) || {};
+  cachedAt = Date.now();
+  return cached;
+}
+
+function clearConfigCache() {
+  cached = null;
+}
+
+/** Effective config: env overrides stored admin-panel values. */
+async function getConfig() {
+  const stored = await readStored();
+  const env = process.env;
+  const enabledRaw = env.ACCOUNTIT_ENABLED !== undefined ? env.ACCOUNTIT_ENABLED : stored.enabled;
+  return {
+    enabled: String(enabledRaw).toLowerCase() === "true",
+    companyCode: env.ACCOUNTIT_COMPANY_CODE || stored.companyCode || "",
+    appKey: env.ACCOUNTIT_APP_KEY || stored.appKey || "",
+    apiUrl: env.ACCOUNTIT_API_URL || stored.apiUrl || PROD_URL,
+    emailClient: String(env.ACCOUNTIT_EMAIL_CLIENT ?? stored.emailClient ?? "true").toLowerCase() !== "false",
+    itemNum: Number(env.ACCOUNTIT_ITEM_NUM || stored.itemNum) || 1,
+  };
+}
+
+async function isEnabled() {
+  const c = await getConfig();
+  return c.enabled && !!c.companyCode && !!c.appKey;
+}
+
+/**
+ * AccountIT answers JSON wrapped in parentheses, e.g. ({"error":true,...}) — observed
+ * live 2026-12-17. Accept both wrapped and plain JSON; undefined if unparseable.
+ */
+function parseApiBody(text) {
+  const t = String(text || "").trim().replace(/^\(/, "").replace(/\);?$/, "");
+  try {
+    return JSON.parse(t);
+  } catch {
+    return undefined;
+  }
+}
+
+/** POST to the AccountIT JSON API; returns parsed body or throws. */
+async function callApi(cfg, body, timeout = 30000) {
+  const response = await fetch(cfg.apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, company_code: cfg.companyCode, app_key: cfg.appKey }),
+    timeout,
+  });
+  const text = await response.text();
+  const data = parseApiBody(text);
+  if (data === undefined) {
+    throw new Error(`AccountIT returned non-JSON (HTTP ${response.status}): ${text.slice(0, 200)}`);
+  }
+  if (!response.ok || data.success === false || data.error) {
+    const msg = data.message || (typeof data.error === "string" ? data.error : "") || JSON.stringify(data).slice(0, 300);
+    throw new Error(`AccountIT (HTTP ${response.status}): ${msg}`);
+  }
+  return data;
+}
+
+/** Read-only credential check (lists catalog items; creates nothing). */
+async function testConnection() {
+  const cfg = await getConfig();
+  if (!cfg.companyCode || !cfg.appKey) throw new Error("חסרים קוד חברה או מפתח");
+  const data = await callApi(cfg, { action: "get_items" }, 20000);
+  const items = Array.isArray(data) ? data : Array.isArray(data.data) ? data.data : [];
+  return { ok: true, items: items.length, apiUrl: cfg.apiUrl };
 }
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -51,8 +126,8 @@ function ddmmyyyy(date = new Date()) {
  * absorbed by a quantity-1 line (shipping when present), or the last line is sent as
  * one line total with the quantity written in its description.
  */
-function buildInvoicePayload(order, { paidAmount, transactionRef }) {
-  const itemNum = Number(process.env.ACCOUNTIT_ITEM_NUM) || 1;
+function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
+  const itemNum = Number(cfg.itemNum) || 1;
   const discountPct = Number(order.cartDiscountPercent) || 0;
   const factor = (1 - discountPct / 100) * (1 + VAT_RATE);
   const total = round2(paidAmount);
@@ -100,13 +175,11 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }) {
 
   const addr = order.shippingAddress || {};
   const customer = order.customer || {};
-  const emailClient = String(process.env.ACCOUNTIT_EMAIL_CLIENT || "true").toLowerCase() !== "false";
+  const emailClient = cfg.emailClient !== false;
   const today = ddmmyyyy();
 
   return {
     action: "create_document",
-    company_code: process.env.ACCOUNTIT_COMPANY_CODE,
-    app_key: process.env.ACCOUNTIT_APP_KEY,
     docdata: {
       doctype: 9,
       company: (customer.name || customer.email || "לקוח אתר").slice(0, 100),
@@ -150,34 +223,21 @@ function expectedGross(payload) {
  * numeric code on failure (caller must NOT retry blindly).
  */
 async function createInvoiceReceipt(order, opts) {
-  const url = process.env.ACCOUNTIT_API_URL || "https://my.accountit.co.il/api_wp.php";
-  const payload = buildInvoicePayload(order, opts);
+  const cfg = await getConfig();
+  const payload = buildInvoicePayload(order, opts, cfg);
 
-  const gross = expectedGross(payload);
   // After the residual adjustment these match exactly; a difference means a real bug
   // (e.g. paid amount far from the cart), so don't issue a wrong document.
+  const gross = expectedGross(payload);
   if (Math.abs(gross - payload.docdata.total) > 0.005) {
     throw new Error(`invoice lines (${gross}) do not match amount paid (${payload.docdata.total})`);
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    timeout: 30000,
-  });
-  const text = await response.text();
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error(`AccountIT returned non-JSON (HTTP ${response.status}): ${text.slice(0, 200)}`);
-  }
-  if (!response.ok || !data.success) {
-    const msg = data.message || data.error || JSON.stringify(data).slice(0, 300);
-    throw new Error(`AccountIT error (HTTP ${response.status}): ${msg}`);
-  }
+  const data = await callApi(cfg, payload);
   return { docnum: data.docnum, id: data.data };
 }
 
-module.exports = { isEnabled, createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy };
+module.exports = {
+  SETTINGS_KEY, getConfig, parseApiBody, isEnabled, clearConfigCache, testConnection,
+  createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy,
+};
