@@ -197,4 +197,47 @@ async function issueInvoice(ref, order, { paidAmount, transactionRef, amountMism
   }
 }
 
-module.exports = { newOrderId, createPendingOrder, finalizeOrder, publicView };
+/**
+ * Admin-triggered re-issue for a paid order whose invoice failed. Safe against
+ * duplicates: claims the order (failed -> issuing) in a transaction, then looks the
+ * refnum up in AccountIT first and only creates a document if none exists.
+ */
+async function retryInvoice(orderId) {
+  const ref = db().collection(PENDING).doc(orderId);
+  const order = await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new Error("הזמנה לא נמצאה");
+    const o = snap.data();
+    if (o.status !== "completed") throw new Error("ההזמנה לא שולמה");
+    const st = o.invoice && o.invoice.status;
+    if (st === "issued") throw new Error("כבר הופקה חשבונית להזמנה זו");
+    if (st === "issuing") throw new Error("הפקה כבר מתבצעת — בדוק באקאונטאיט לפני ניסיון נוסף");
+    tx.update(ref, { invoice: { status: "issuing", at: admin.firestore.Timestamp.now(), retry: true } });
+    return o;
+  });
+
+  try {
+    const existing = await accountit.findDocumentByRef(`WEB-${orderId}`);
+    const result = existing || (await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef }));
+    await ref.update({ invoice: { status: "issued", docnum: result.docnum, id: result.id, at: admin.firestore.Timestamp.now(), found: !!existing } });
+    await db().collection("users").doc(order.userId).collection("purchases").doc(orderId)
+      .update({ invoiceNumber: result.docnum }).catch(() => {});
+    console.log(`🧾 [ORDER] ${orderId} invoice ${result.docnum} (retry${existing ? ", found existing" : ""})`);
+    return { docnum: result.docnum, found: !!existing };
+  } catch (e) {
+    await ref.update({ invoice: { status: "failed", error: String(e.message).slice(0, 500), at: admin.firestore.Timestamp.now() } });
+    throw e;
+  }
+}
+
+/** Admin: mark a failed invoice as handled manually (e.g. issued by hand in AccountIT). */
+async function markInvoiceManual(orderId, docnum) {
+  const ref = db().collection(PENDING).doc(orderId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new Error("הזמנה לא נמצאה");
+  const st = snap.data().invoice && snap.data().invoice.status;
+  if (st === "issued" || st === "issuing") throw new Error("לחשבונית כבר יש סטטוס הפקה");
+  await ref.update({ invoice: { status: "manual", docnum: docnum || null, at: admin.firestore.Timestamp.now() } });
+}
+
+module.exports = { newOrderId, createPendingOrder, finalizeOrder, publicView, retryInvoice, markInvoiceManual };

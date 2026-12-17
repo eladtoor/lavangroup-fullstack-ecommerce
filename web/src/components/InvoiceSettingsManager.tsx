@@ -32,7 +32,7 @@ type RecentOrder = {
   invoice: { status: string; docnum: string | number | null; error: string | null } | null;
 };
 
-const INVOICE_LABEL: Record<string, string> = { issued: 'הופקה', failed: 'נכשלה', issuing: 'בהפקה', skipped: 'דולגה' };
+const INVOICE_LABEL: Record<string, string> = { issued: 'הופקה', failed: 'נכשלה', issuing: 'בהפקה', skipped: 'דולגה', manual: 'הופקה ידנית' };
 
 export default function InvoiceSettingsManager() {
   const [orders, setOrders] = useState<RecentOrder[] | null>(null);
@@ -68,9 +68,36 @@ export default function InvoiceSettingsManager() {
   }, []);
 
   useEffect(() => {
-    load();
-    loadOrders();
+    // Sequential: the first admin call waits for auth; the list used to race it and come back empty.
+    load().then(loadOrders);
   }, [load, loadOrders]);
+
+  const orderAction = async (o: RecentOrder, kind: 'retry' | 'manual') => {
+    let body: Record<string, unknown> = {};
+    if (kind === 'retry') {
+      if (!window.confirm(`להפיק חשבונית להזמנה של ${o.customer || o.orderId}? המערכת בודקת קודם באקאונטאיט שלא קיים כבר מסמך להזמנה.`)) return;
+    } else {
+      const docnum = window.prompt('מספר החשבונית שהופקה ידנית באקאונטאיט (לא חובה):', '');
+      if (docnum === null) return;
+      body = { docnum };
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await adminPost(`/api/invoice-settings/orders/${o.orderId}/${kind}`, body);
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.message || 'הפעולה נכשלה');
+      setMessage({
+        type: 'ok',
+        text: kind === 'retry' ? `חשבונית ${data.docnum ?? ''} ${data.found ? 'נמצאה קיימת באקאונטאיט וקושרה' : 'הופקה'}` : 'סומן כהופק ידנית',
+      });
+    } catch (e: any) {
+      setMessage({ type: 'error', text: e.message });
+    } finally {
+      setBusy(false);
+      loadOrders();
+    }
+  };
 
   const save = async (patch: Record<string, unknown>, okText: string) => {
     setBusy(true);
@@ -277,6 +304,16 @@ export default function InvoiceSettingsManager() {
                             {o.invoice.docnum ? ` #${o.invoice.docnum}` : ''}
                           </span>
                           {o.invoice.error && <div className="text-xs text-gray-500 break-all">{o.invoice.error}</div>}
+                          {(o.invoice.status === 'failed' || o.invoice.status === 'skipped') && o.status === 'completed' && (
+                            <div className="flex gap-2 mt-1">
+                              <button disabled={busy} onClick={() => orderAction(o, 'retry')} className="text-xs px-2 py-1 rounded bg-lavan-navy text-white disabled:opacity-50">
+                                הפק שוב
+                              </button>
+                              <button disabled={busy} onClick={() => orderAction(o, 'manual')} className="text-xs px-2 py-1 rounded border disabled:opacity-50">
+                                הופקה ידנית
+                              </button>
+                            </div>
+                          )}
                         </>
                       ) : (
                         '—'

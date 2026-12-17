@@ -105,4 +105,30 @@ const recentOrders = async (req, res) => {
   }
 };
 
-module.exports = { getSettings, updateSettings, testSettings, recentOrders };
+const ORDER_ID = /^\d{13}-[0-9a-f]{8}$/;
+
+const retryOrderInvoice = async (req, res) => {
+  const { orderId } = req.params;
+  if (!ORDER_ID.test(orderId)) return res.status(400).json({ message: "מזהה הזמנה לא תקין" });
+  try {
+    const orderService = require("../services/orderService");
+    if (!(await accountit.isEnabled())) return res.status(400).json({ message: "החשבוניות האוטומטיות כבויות" });
+    const r = await orderService.retryInvoice(orderId);
+    res.json({ ok: true, ...r });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: String(e.message).slice(0, 400) });
+  }
+};
+
+const markOrderManual = async (req, res) => {
+  const { orderId } = req.params;
+  if (!ORDER_ID.test(orderId)) return res.status(400).json({ message: "מזהה הזמנה לא תקין" });
+  try {
+    await require("../services/orderService").markInvoiceManual(orderId, String((req.body && req.body.docnum) || "").slice(0, 20));
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ ok: false, message: e.message });
+  }
+};
+
+module.exports = { getSettings, updateSettings, testSettings, recentOrders, retryOrderInvoice, markOrderManual };
