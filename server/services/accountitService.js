@@ -301,6 +301,15 @@ function applyVariant(payload, variant) {
     p.docdata.email_client = 0;
     p.docdata.billing_email = "";
   }
+  if (v.includes("net")) {
+    // Like documents issued by hand in AccountIT (price_include_vat: 0): net unit
+    // prices with 4 decimals so AccountIT's VAT recompute lands on the paid total.
+    p.docdata.price_include_vat = 0;
+    p.items.forEach((it) => {
+      it.unit_price = Math.round((it.unit_price / (1 + VAT_RATE)) * 10000) / 10000;
+      delete it.price;
+    });
+  }
   if (v.includes("minimal")) {
     const d = p.docdata;
     p.docdata = {
