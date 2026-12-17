@@ -52,12 +52,15 @@ async function getConfig() {
     apiUrl: env.ACCOUNTIT_API_URL || stored.apiUrl || PROD_URL,
     emailClient: String(env.ACCOUNTIT_EMAIL_CLIENT ?? stored.emailClient ?? "true").toLowerCase() !== "false",
     itemNum: Number(env.ACCOUNTIT_ITEM_NUM || stored.itemNum) || 1,
+    // Customer card the documents are booked to. Must be explicit: AccountIT falls
+    // back to card 113 otherwise, which in LAVAN's books is a real, unrelated customer.
+    accountNum: Number(env.ACCOUNTIT_ACCOUNT || stored.accountNum) || 0,
   };
 }
 
 async function isEnabled() {
   const c = await getConfig();
-  return c.enabled && !!c.companyCode && !!c.appKey;
+  return c.enabled && !!c.companyCode && !!c.appKey && c.accountNum > 0;
 }
 
 /**
@@ -93,13 +96,42 @@ async function callApi(cfg, body, timeout = 30000) {
   return data;
 }
 
-/** Read-only credential check (lists catalog items; creates nothing). */
+const asList = (d) => (Array.isArray(d) ? d : Array.isArray(d && d.data) ? d.data : d && typeof d.data === "object" && d.data ? Object.values(d.data) : []);
+const pick = (o, keys) => keys.map((k) => o && o[k]).find((v) => v !== undefined && v !== null && v !== "");
+const NUM_KEYS = ["num", "cat_num", "catnum", "item_num", "id", "account", "number"];
+const NAME_KEYS = ["name", "company", "description", "title", "item_name"];
+
+/**
+ * Read-only check (get_items / get_accounts; creates nothing): credentials work,
+ * and the configured catalog item and customer card exist. Returns their names.
+ */
 async function testConnection() {
   const cfg = await getConfig();
   if (!cfg.companyCode || !cfg.appKey) throw new Error("חסרים קוד חברה או מפתח");
-  const data = await callApi(cfg, { action: "get_items" }, 20000);
-  const items = Array.isArray(data) ? data : Array.isArray(data.data) ? data.data : [];
-  return { ok: true, items: items.length, apiUrl: cfg.apiUrl };
+  const items = asList(await callApi(cfg, { action: "get_items" }, 20000));
+  const item = items.find((it) => NUM_KEYS.some((k) => Number(it && it[k]) === cfg.itemNum));
+  let account = null;
+  let accountError = null;
+  if (cfg.accountNum > 0) {
+    try {
+      const accs = asList(await callApi(cfg, { action: "get_accounts", account: cfg.accountNum, type: 0 }, 20000));
+      const acc = accs.find((a) => NUM_KEYS.some((k) => Number(a && a[k]) === cfg.accountNum)) || (accs.length === 1 ? accs[0] : null);
+      account = acc ? String(pick(acc, NAME_KEYS) || "(ללא שם)") : null;
+    } catch (e) {
+      accountError = e.message;
+    }
+  }
+  return {
+    ok: true,
+    apiUrl: cfg.apiUrl,
+    items: items.length,
+    itemNum: cfg.itemNum,
+    itemName: item ? String(pick(item, NAME_KEYS) || "(ללא שם)") : null,
+    itemKeys: items[0] ? Object.keys(items[0]).slice(0, 15) : [],
+    accountNum: cfg.accountNum,
+    accountName: account,
+    accountError,
+  };
 }
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -182,6 +214,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
     action: "create_document",
     docdata: {
       doctype: 9,
+      account: Number(cfg.accountNum) || undefined,
       company: (customer.name || customer.email || "לקוח אתר").slice(0, 100),
       phone: customer.phone || "",
       address: [addr.street, addr.apartment && `דירה ${addr.apartment}`].filter(Boolean).join(" "),

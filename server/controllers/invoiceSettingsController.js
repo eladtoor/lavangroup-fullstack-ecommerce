@@ -14,6 +14,8 @@ async function viewModel() {
   return {
     enabled: !!stored.enabled,
     companyCode: stored.companyCode || "",
+    accountNum: stored.accountNum || null,
+    itemNum: stored.itemNum || 1,
     hasKey: !!stored.appKey,
     keyHint: mask(stored.appKey),
     sandbox: /mytest\./.test(effective.apiUrl),
@@ -35,17 +37,19 @@ const getSettings = async (req, res) => {
 
 const updateSettings = async (req, res) => {
   try {
-    const { enabled, companyCode, appKey, clearKey } = req.body || {};
+    const { enabled, companyCode, appKey, clearKey, accountNum, itemNum } = req.body || {};
     const doc = await AppSetting.findOne({ key: accountit.SETTINGS_KEY });
     const value = { ...((doc && doc.value) || {}) };
 
     if (typeof companyCode === "string") value.companyCode = companyCode.trim().slice(0, 64);
     if (typeof appKey === "string" && appKey.trim()) value.appKey = appKey.trim().slice(0, 256);
     if (clearKey === true) delete value.appKey;
+    if (accountNum !== undefined) value.accountNum = Number.isInteger(Number(accountNum)) && Number(accountNum) > 0 ? Number(accountNum) : null;
+    if (itemNum !== undefined) value.itemNum = Number.isInteger(Number(itemNum)) && Number(itemNum) > 0 ? Number(itemNum) : 1;
     if (typeof enabled === "boolean") value.enabled = enabled;
 
-    if (value.enabled && (!value.companyCode || !value.appKey)) {
-      return res.status(400).json({ message: "כדי להפעיל צריך קוד חברה ומפתח" });
+    if (value.enabled && (!value.companyCode || !value.appKey || !value.accountNum)) {
+      return res.status(400).json({ message: "כדי להפעיל צריך קוד חברה, מפתח ומספר כרטיס לקוח" });
     }
 
     await AppSetting.findOneAndUpdate(
@@ -65,10 +69,40 @@ const updateSettings = async (req, res) => {
 const testSettings = async (req, res) => {
   try {
     const result = await accountit.testConnection();
-    res.json({ ok: true, items: result.items, sandbox: /mytest\./.test(result.apiUrl) });
+    const { apiUrl, ...rest } = result;
+    res.json({ ...rest, sandbox: /mytest\./.test(apiUrl) });
   } catch (e) {
     res.status(400).json({ ok: false, message: String(e.message).replace(/app_key=[^&\s]+/g, "app_key=***").slice(0, 300) });
   }
 };
 
-module.exports = { getSettings, updateSettings, testSettings };
+/** Read-only: last site orders with payment + invoice outcome (no tokens, no card data). */
+const recentOrders = async (req, res) => {
+  try {
+    const admin = require("../config/firebase");
+    const ts = (t) => (t && t.toDate ? t.toDate().toISOString() : null);
+    const snap = await admin.firestore().collection("pendingOrders").orderBy("createdAt", "desc").limit(15).get();
+    res.json(
+      snap.docs.map((d) => {
+        const o = d.data();
+        return {
+          orderId: d.id,
+          status: o.status,
+          createdAt: ts(o.createdAt),
+          completedAt: ts(o.completedAt),
+          finalizedBy: o.finalizedBy || null,
+          expectedTotal: o.totalPrice ?? o.expectedTotal ?? null,
+          paidAmount: o.paidAmount ?? null,
+          customer: o.customer?.name || o.customerName || "",
+          lastCheck: o.lastCheck || null,
+          invoice: o.invoice ? { status: o.invoice.status, docnum: o.invoice.docnum || null, error: o.invoice.error || o.invoice.reason || null, at: ts(o.invoice.at) } : null,
+        };
+      })
+    );
+  } catch (e) {
+    console.error("❌ [INVOICE-SETTINGS] recent orders:", e.message);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+module.exports = { getSettings, updateSettings, testSettings, recentOrders };
