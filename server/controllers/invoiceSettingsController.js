@@ -71,4 +71,33 @@ const testSettings = async (req, res) => {
   }
 };
 
-module.exports = { getSettings, updateSettings, testSettings };
+/** Read-only: last site orders with payment + invoice outcome (no tokens, no card data). */
+const recentOrders = async (req, res) => {
+  try {
+    const admin = require("../config/firebase");
+    const ts = (t) => (t && t.toDate ? t.toDate().toISOString() : null);
+    const snap = await admin.firestore().collection("pendingOrders").orderBy("createdAt", "desc").limit(15).get();
+    res.json(
+      snap.docs.map((d) => {
+        const o = d.data();
+        return {
+          orderId: d.id,
+          status: o.status,
+          createdAt: ts(o.createdAt),
+          completedAt: ts(o.completedAt),
+          finalizedBy: o.finalizedBy || null,
+          expectedTotal: o.totalPrice ?? o.expectedTotal ?? null,
+          paidAmount: o.paidAmount ?? null,
+          customer: o.customer?.name || o.customerName || "",
+          lastCheck: o.lastCheck || null,
+          invoice: o.invoice ? { status: o.invoice.status, docnum: o.invoice.docnum || null, error: o.invoice.error || o.invoice.reason || null, at: ts(o.invoice.at) } : null,
+        };
+      })
+    );
+  } catch (e) {
+    console.error("❌ [INVOICE-SETTINGS] recent orders:", e.message);
+    res.status(500).json({ message: e.message });
+  }
+};
+
+module.exports = { getSettings, updateSettings, testSettings, recentOrders };
