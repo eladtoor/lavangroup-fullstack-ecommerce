@@ -321,20 +321,27 @@ export default function CartPage() {
       SaleType: 1, // Immediate transaction
       RedirectURL: `${window.location.origin}/order-success`,
       FailRedirectURL: `${window.location.origin}/cart`,
-      IPNURL: `${window.location.origin}/api/payment-ipn`,
       CustomerFirstName: firstName,
       CustomerLastName: lastName,
       EmailAddress: user?.email || 'guest@example.com',
-      UserId: user?.uid || null // For server-side price validation
+      UserId: user?.uid || null, // For server-side price validation
+      // The server stores this as a pending order and finalizes it from the
+      // iCredit IPN, so the order is saved even if the customer closes the tab.
+      Order: {
+        cartItems: purchaseData.cartItems,
+        shippingAddress: purchaseData.shippingAddress,
+      }
     };
 
     const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
     try {
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : null;
       const response = await fetch(`${BASE_URL}/api/payment/create-payment`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
         },
         body: JSON.stringify(requestData)
       });
@@ -343,6 +350,8 @@ export default function CartPage() {
 
       if (data.success && data.paymentUrl) {
         localStorage.setItem('SalePrivateToken', data.salePrivateToken);
+        if (data.orderId) localStorage.setItem('pendingOrderId', data.orderId);
+        else localStorage.removeItem('pendingOrderId');
         window.location.href = data.paymentUrl;
       } else {
         console.error('❌ שגיאה בקבלת URL לתשלום:', data);

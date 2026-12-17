@@ -1,8 +1,8 @@
 const nodemailer = require("nodemailer");
 
-const sendOrderConfirmationEmail = async (req, res) => {
-  const { toEmail, orderData } = req.body;
-
+// Sends the customer confirmation + the admin copy. Throws on failure.
+// Used by the HTTP route below and by the server-side order finalizer.
+const sendOrderEmails = async (toEmail, orderData) => {
   const transporter = nodemailer.createTransport({
     service: "Gmail",
     auth: {
@@ -141,9 +141,14 @@ ${shippingAddressText}
       .replace("#2e7d32", "#d32f2f"),
   };
 
+  await transporter.sendMail(customerMailOptions);
+  await transporter.sendMail(adminMailOptions);
+};
+
+const sendOrderConfirmationEmail = async (req, res) => {
+  const { toEmail, orderData } = req.body;
   try {
-    await transporter.sendMail(customerMailOptions);
-    await transporter.sendMail(adminMailOptions);
+    await sendOrderEmails(toEmail, orderData);
     res.status(200).json({ message: "Emails sent successfully!" });
   } catch (error) {
     console.error("❌ Error sending email:", error);
@@ -153,4 +158,4 @@ ${shippingAddressText}
   }
 };
 
-module.exports = { sendOrderConfirmationEmail };
+module.exports = { sendOrderConfirmationEmail, sendOrderEmails };
