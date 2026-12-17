@@ -267,7 +267,9 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
 
 /** Sum of the payload's lines (VAT-inclusive), to catch a mismatch before AccountIT rejects it. */
 function expectedGross(payload) {
-  return round2(payload.items.reduce((acc, it) => acc + it.unit_price * it.qty, 0));
+  const sum = payload.items.reduce((acc, it) => acc + it.unit_price * it.qty, 0);
+  // Net lines (price_include_vat: 0): AccountIT adds VAT on top.
+  return round2(payload.docdata && payload.docdata.price_include_vat === 0 ? sum * (1 + VAT_RATE) : sum);
 }
 
 /**
