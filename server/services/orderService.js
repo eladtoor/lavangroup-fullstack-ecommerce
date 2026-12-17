@@ -106,7 +106,8 @@ async function finalizeOrder(orderId, source = "unknown") {
 
     const paidAmount = Number(sale.Amount) || 0;
     const amountMismatch = Math.abs(paidAmount - Number(order.totalPrice)) > AMOUNT_TOLERANCE;
-    const transactionRef = sale.SaleId || sale.TransactionToken || sale.AuthNum || "";
+    // Card approval number first: it is what an accountant matches against the card statement.
+    const transactionRef = sale.AuthNum || sale.SaleId || "";
 
     // 1. The purchase record, same shape the site always wrote (order-management reads it).
     const purchase = {
