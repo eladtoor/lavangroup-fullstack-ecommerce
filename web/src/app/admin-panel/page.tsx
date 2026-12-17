@@ -9,6 +9,7 @@ import CategoryImageManager from '@/components/CategoryImageManager';
 import CategorySeoTextManager from '@/components/CategorySeoTextManager';
 import LeadsManager from '@/components/LeadsManager';
 import BulkPriceManager from '@/components/BulkPriceManager';
+import InvoiceSettingsManager from '@/components/InvoiceSettingsManager';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { adminPut } from '@/utils/adminApi';
 import {
@@ -552,6 +553,12 @@ function AdminPanelContent() {
           >
             עדכון מחירים (Excel)
           </button>
+          <button
+            onClick={() => setActiveTab('invoices')}
+            className={`px-4 py-2 rounded ${activeTab === 'invoices' ? 'bg-blue-600 text-white' : 'bg-gray-200'}`}
+          >
+            חשבוניות
+          </button>
         </nav>
 
         {/* Leads Tab */}
@@ -559,6 +566,9 @@ function AdminPanelContent() {
 
         {/* Bulk price update via Excel */}
         {activeTab === 'prices' && <BulkPriceManager />}
+
+        {/* AccountIT automatic invoices */}
+        {activeTab === 'invoices' && <InvoiceSettingsManager />}
 
         {/* Products Tab */}
         {activeTab === 'products' && (
