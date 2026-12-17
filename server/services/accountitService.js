@@ -90,8 +90,10 @@ async function callApi(cfg, body, timeout = 30000) {
     throw new Error(`AccountIT returned non-JSON (HTTP ${response.status}): ${text.slice(0, 200)}`);
   }
   if (!response.ok || data.success === false || data.error) {
-    const msg = data.message || (typeof data.error === "string" ? data.error : "") || JSON.stringify(data).slice(0, 300);
-    throw new Error(`AccountIT (HTTP ${response.status}): ${msg}`);
+    const msg = data.message || (typeof data.error === "string" ? data.error : "") || "";
+    const code = data.code ?? data.result ?? data.error_code ?? data.errorCode;
+    const raw = JSON.stringify(data).slice(0, 300);
+    throw new Error(`AccountIT (HTTP ${response.status})${code !== undefined ? ` code ${code}` : ""}: ${msg} | ${raw}`);
   }
   return data;
 }
@@ -158,6 +160,23 @@ function ddmmyyyy(date = new Date()) {
  * absorbed by a quantity-1 line (shipping when present), or the last line is sent as
  * one line total with the quantity written in its description.
  */
+/**
+ * AccountIT's document pipeline fails ("unexpected error") on ASCII quotes in text
+ * fields — both live orders failed with a customer named אנג'ליקה and a line with
+ * מק"ט. Use the proper Hebrew geresh/gershayim instead (also what AccountIT itself
+ * shows), and drop control characters.
+ */
+function cleanText(v, max = 240) {
+  return String(v ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/'|`|\u2019|\u2018/g, "\u05f3")
+    .replace(/"|\u201c|\u201d/g, "\u05f4")
+    .replace(/[<>\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
   const itemNum = Number(cfg.itemNum) || 1;
   const discountPct = Number(order.cartDiscountPercent) || 0;
@@ -177,7 +196,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
     if (item.sku && item.sku !== "לא זמין") description += ` (מק"ט ${item.sku})`;
     return {
       cat_num: itemNum,
-      description: description.slice(0, 240),
+      description: cleanText(description, 240),
       qty: Number(item.quantity) || 1,
       unit_price: round2(net * factor),
       discount_price: 0,
@@ -198,7 +217,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
     let target = [...items].reverse().find((it) => it.qty === 1);
     if (!target) {
       target = items[items.length - 1];
-      target.description = `${target.description} (כמות ${target.qty})`.slice(0, 250);
+      target.description = cleanText(`${target.description} (כמות ${target.qty})`, 250);
       target.unit_price = round2(target.unit_price * target.qty);
       target.qty = 1;
     }
@@ -215,10 +234,10 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
     docdata: {
       doctype: 9,
       account: Number(cfg.accountNum) || undefined,
-      company: (customer.name || customer.email || "לקוח אתר").slice(0, 100),
-      phone: customer.phone || "",
-      address: [addr.street, addr.apartment && `דירה ${addr.apartment}`].filter(Boolean).join(" "),
-      city: addr.city || "",
+      company: cleanText(customer.name || customer.email || "לקוח אתר", 100),
+      phone: cleanText(customer.phone, 30),
+      address: cleanText([addr.street, addr.apartment && `דירה ${addr.apartment}`].filter(Boolean).join(" "), 120),
+      city: cleanText(addr.city, 60),
       refnum: `WEB-${order.orderId}`,
       issue_date: today,
       due_date: today,
@@ -229,7 +248,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
       email_client: emailClient && customer.email ? 1 : 0,
       billing_email: customer.email || "",
       currency_sign: "ILS",
-      comments: `הזמנה באתר ${order.orderId}` + (discountPct > 0 ? ` · כולל הנחת ${discountPct}%` : ""),
+      comments: `הזמנה באתר ${order.orderId}` + (discountPct > 0 ? ` - כולל הנחת ${discountPct}%` : ""),
       notify_owner: 0,
       language: "heb",
       return_pdf_link: 0,
@@ -239,7 +258,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
       {
         type: 3, // credit card
         sum: total,
-        cheque_num: String(transactionRef || order.orderId).slice(0, 40),
+        cheque_num: cleanText(transactionRef || order.orderId, 40),
         cheque_date: today,
       },
     ],
@@ -255,6 +274,14 @@ function expectedGross(payload) {
  * Issue the document. Returns { docnum, id } on success; throws with the API's
  * numeric code on failure (caller must NOT retry blindly).
  */
+/** Read-only: an existing document whose refnum equals `refnum`, or null. */
+async function findDocumentByRef(refnum) {
+  const cfg = await getConfig();
+  const docs = asList(await callApi(cfg, { action: "get_documents_full" }, 30000));
+  const hit = docs.find((d) => d && (d.refnum === refnum || JSON.stringify(d).includes(`"${refnum}"`)));
+  return hit ? { docnum: hit.docnum ?? hit.num ?? null, id: hit.num ?? hit.id ?? null } : null;
+}
+
 async function createInvoiceReceipt(order, opts) {
   const cfg = await getConfig();
   const payload = buildInvoicePayload(order, opts, cfg);
@@ -271,6 +298,6 @@ async function createInvoiceReceipt(order, opts) {
 }
 
 module.exports = {
-  SETTINGS_KEY, getConfig, parseApiBody, isEnabled, clearConfigCache, testConnection,
+  SETTINGS_KEY, getConfig, parseApiBody, cleanText, findDocumentByRef, isEnabled, clearConfigCache, testConnection,
   createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy,
 };

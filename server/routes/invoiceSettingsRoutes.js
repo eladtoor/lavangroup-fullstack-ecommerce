@@ -1,6 +1,6 @@
 const express = require("express");
 const { adminOnly } = require("../middleware/authMiddleware");
-const { getSettings, updateSettings, testSettings, recentOrders } = require("../controllers/invoiceSettingsController");
+const { getSettings, updateSettings, testSettings, recentOrders, retryOrderInvoice, markOrderManual } = require("../controllers/invoiceSettingsController");
 
 const router = express.Router();
 
@@ -9,5 +9,7 @@ router.get("/accountit", adminOnly, getSettings);
 router.put("/accountit", adminOnly, updateSettings);
 router.post("/accountit/test", adminOnly, testSettings);
 router.get("/orders", adminOnly, recentOrders);
+router.post("/orders/:orderId/retry", adminOnly, retryOrderInvoice);
+router.post("/orders/:orderId/manual", adminOnly, markOrderManual);
 
 module.exports = router;
