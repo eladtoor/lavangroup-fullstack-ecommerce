@@ -113,7 +113,8 @@ const retryOrderInvoice = async (req, res) => {
   try {
     const orderService = require("../services/orderService");
     if (!(await accountit.isEnabled())) return res.status(400).json({ message: "החשבוניות האוטומטיות כבויות" });
-    const r = await orderService.retryInvoice(orderId);
+    const variant = /^[a-z+]{0,40}$/.test(String((req.body && req.body.variant) || "")) ? (req.body && req.body.variant) || "" : "";
+    const r = await orderService.retryInvoice(orderId, variant);
     res.json({ ok: true, ...r });
   } catch (e) {
     res.status(400).json({ ok: false, message: String(e.message).slice(0, 400) });
@@ -131,4 +132,14 @@ const markOrderManual = async (req, res) => {
   }
 };
 
-module.exports = { getSettings, updateSettings, testSettings, recentOrders, retryOrderInvoice, markOrderManual };
+const documentSample = async (req, res) => {
+  const docnum = String(req.query.docnum || "").replace(/\D/g, "").slice(0, 10);
+  if (!docnum) return res.status(400).json({ message: "docnum required" });
+  try {
+    res.json(await accountit.getDocumentSample(docnum));
+  } catch (e) {
+    res.status(400).json({ message: String(e.message).slice(0, 400) });
+  }
+};
+
+module.exports = { getSettings, updateSettings, testSettings, recentOrders, retryOrderInvoice, markOrderManual, documentSample };
