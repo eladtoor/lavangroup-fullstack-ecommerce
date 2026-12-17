@@ -274,6 +274,43 @@ function expectedGross(payload) {
  * Issue the document. Returns { docnum, id } on success; throws with the API's
  * numeric code on failure (caller must NOT retry blindly).
  */
+/** Read-only (admin diagnostics): full stored documents matching a printed docnum. */
+async function getDocumentSample(docnum) {
+  const cfg = await getConfig();
+  const docs = asList(await callApi(cfg, { action: "get_documents_full", num: 0 }, 30000));
+  return {
+    total: docs.length,
+    keys: docs[0] ? Object.keys(docs[0]) : [],
+    matches: docs.filter((d) => d && String(d.docnum ?? d.num) === String(docnum)).slice(0, 4),
+  };
+}
+
+/**
+ * Optional payload simplifications for an admin re-issue, used to isolate what
+ * AccountIT rejects (it answers only "unexpected error", with no code).
+ */
+function applyVariant(payload, variant) {
+  if (!variant) return payload;
+  const p = JSON.parse(JSON.stringify(payload));
+  const v = String(variant);
+  if (v.includes("price")) p.items.forEach((it) => (it.price = Math.round(it.unit_price * it.qty * 100) / 100));
+  if (v.includes("noemail")) {
+    p.docdata.email_client = 0;
+    p.docdata.billing_email = "";
+  }
+  if (v.includes("minimal")) {
+    const d = p.docdata;
+    p.docdata = {
+      doctype: d.doctype, account: d.account, company: d.company, refnum: d.refnum,
+      issue_date: d.issue_date, due_date: d.due_date, total: d.total, manage_tax: 0, src_tax: 0,
+      price_include_vat: 1, email_client: 0, currency_sign: "ILS", language: "heb",
+    };
+    p.items = p.items.map((it) => ({ cat_num: it.cat_num, description: it.description, qty: it.qty, unit_price: it.unit_price, price: Math.round(it.unit_price * it.qty * 100) / 100, discount_price: 0 }));
+    p.payments = p.payments.map((x) => ({ type: x.type, sum: x.sum, cheque_num: x.cheque_num, cheque_date: x.cheque_date }));
+  }
+  return p;
+}
+
 /** Read-only: an existing document whose refnum equals `refnum`, or null. */
 async function findDocumentByRef(refnum) {
   const cfg = await getConfig();
@@ -284,7 +321,7 @@ async function findDocumentByRef(refnum) {
 
 async function createInvoiceReceipt(order, opts) {
   const cfg = await getConfig();
-  const payload = buildInvoicePayload(order, opts, cfg);
+  const payload = applyVariant(buildInvoicePayload(order, opts, cfg), opts && opts.variant);
 
   // After the residual adjustment these match exactly; a difference means a real bug
   // (e.g. paid amount far from the cart), so don't issue a wrong document.
@@ -298,6 +335,6 @@ async function createInvoiceReceipt(order, opts) {
 }
 
 module.exports = {
-  SETTINGS_KEY, getConfig, parseApiBody, cleanText, findDocumentByRef, isEnabled, clearConfigCache, testConnection,
+  SETTINGS_KEY, getConfig, parseApiBody, cleanText, findDocumentByRef, getDocumentSample, applyVariant, isEnabled, clearConfigCache, testConnection,
   createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy,
 };

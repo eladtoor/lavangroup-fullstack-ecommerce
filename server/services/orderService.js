@@ -202,7 +202,7 @@ async function issueInvoice(ref, order, { paidAmount, transactionRef, amountMism
  * duplicates: claims the order (failed -> issuing) in a transaction, then looks the
  * refnum up in AccountIT first and only creates a document if none exists.
  */
-async function retryInvoice(orderId) {
+async function retryInvoice(orderId, variant) {
   const ref = db().collection(PENDING).doc(orderId);
   const order = await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -218,7 +218,7 @@ async function retryInvoice(orderId) {
 
   try {
     const existing = await accountit.findDocumentByRef(`WEB-${orderId}`);
-    const result = existing || (await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef }));
+    const result = existing || (await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef, variant }));
     await ref.update({ invoice: { status: "issued", docnum: result.docnum, id: result.id, at: admin.firestore.Timestamp.now(), found: !!existing } });
     await db().collection("users").doc(order.userId).collection("purchases").doc(orderId)
       .update({ invoiceNumber: result.docnum }).catch(() => {});
