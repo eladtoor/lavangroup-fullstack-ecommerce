@@ -43,6 +43,10 @@ const paymentLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  // The IPN comes from iCredit's few server IPs (all customers share them), and
+  // /confirm is polled by the success page. Both only read/finalize an existing
+  // order; the general limiter still applies to them.
+  skip: (req) => req.path === "/ipn" || req.path === "/confirm",
 });
 
 // Rate limiter for email endpoints (3 requests per minute)

@@ -58,7 +58,70 @@ export default function OrderSuccess() {
       return;
     }
 
+    const clearLocalCart = () => {
+      ['cartItems', 'finalTotalPrice', 'shippingCost', 'craneUnloadCost', 'shippingAddress', 'pendingOrderId', 'SalePrivateToken']
+        .forEach((k) => localStorage.removeItem(k));
+      dispatch(setCartItems([]));
+      saveCartToFirestore([]);
+    };
+
+    // New flow: the server owns the order. It is finalized by the iCredit IPN or by
+    // this call, whichever comes first; the page only displays the result.
+    const confirmOnServer = async (orderId: string) => {
+      const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        try {
+          const idToken = await currentUser.getIdToken();
+          const response = await fetch(`${BASE_URL}/api/payment/confirm`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+            body: JSON.stringify({ orderId }),
+          });
+          const data = await response.json();
+          if (data.status === 'completed' && data.order) {
+            const order = data.order;
+            const total = Number(order.paidAmount ?? order.totalPrice) || 0;
+            const vat = total - total / 1.18;
+            const lines = (order.cartItems || []).map((item: any) => ({
+              ItemCatalog: item.sku || '',
+              Description: item.baseName || item.name || '',
+              Quantity: Number(item.quantity) || 1,
+              UnitPrice: Number(item.unitPrice ?? item.price) || 0,
+            }));
+            if (order.shippingCost > 0) lines.push({ ItemCatalog: 'SHIPPING', Description: 'משלוח', Quantity: 1, UnitPrice: Number(order.shippingCost) });
+            if (order.craneUnloadCost > 0) lines.push({ ItemCatalog: 'CRANE_UNLOAD', Description: 'פריקת מנוף', Quantity: 1, UnitPrice: Number(order.craneUnloadCost) });
+            lines.push({ ItemCatalog: 'SUMMARY_VAT', Description: 'מע"מ', Quantity: 1, UnitPrice: Number(vat.toFixed(2)) });
+            setSaleDetails({
+              TransactionStatus: 0,
+              CustomerFirstName: order.customer?.firstName || '',
+              CustomerLastName: order.customer?.lastName || '',
+              EmailAddress: order.customer?.email || '',
+              NumOfPayment: 1,
+              Amount: total,
+              Items: lines,
+            });
+            setVerificationStatus('success');
+            clearLocalCart();
+            return;
+          }
+          if (data.status === 'not_found' || data.status === 'unauthorized' || data.status === 'bad_request') break;
+        } catch (error) {
+          console.error('❌ Error confirming order:', error);
+        }
+        // processing / unpaid (payment still settling) / transient error -> wait and retry
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      setVerificationStatus('failed');
+    };
+
     const verifyPayment = async () => {
+      const pendingOrderId = localStorage.getItem('pendingOrderId');
+      if (pendingOrderId) {
+        await confirmOnServer(pendingOrderId);
+        return;
+      }
+
+      // Legacy flow (payment started before the server-side order flow was deployed).
       const privateToken = localStorage.getItem('SalePrivateToken');
 
       if (!privateToken) {

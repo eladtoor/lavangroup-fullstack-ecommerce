@@ -2,6 +2,12 @@ const fetch = require("node-fetch");
 const Product = require("../models/productModel");
 const MaterialGroupSettings = require("../models/materialGroupSettingsModel");
 const admin = require("../config/firebase");
+const { PAGE_API } = require("../services/icreditService");
+const orderService = require("../services/orderService");
+
+// Where iCredit sends the server-to-server payment notification (IPN).
+// Set server-side only: the browser must not be able to redirect it.
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "https://www.lavangroup.co.il").replace(/\/$/, "");
 
 /**
  * Price tolerance for floating point comparison (0.5 = 50 agorot)
@@ -315,6 +321,7 @@ const validateCartPrices = async (items, userId) => {
         shipping: expectedShipping,
         craneUnload: submittedCraneUnload,
         cartDiscount: submittedCartDiscount,
+        cartDiscountPercent: submittedCartDiscount !== 0 ? agentCartDiscount : 0,
         vat: expectedVAT,
         total: preVATTotal + expectedVAT,
       },
@@ -325,10 +332,43 @@ const validateCartPrices = async (items, userId) => {
   }
 };
 
+/** Firebase uid from "Authorization: Bearer <idToken>", or null. */
+const uidFromRequest = async (req) => {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Bearer ")) return null;
+  try {
+    const decoded = await admin.auth().verifyIdToken(header.slice(7));
+    return decoded.uid;
+  } catch {
+    return null;
+  }
+};
+
+/** Keep only the fields we store for an order; prices come from the validated cart. */
+const sanitizeCartItems = (items) =>
+  (Array.isArray(items) ? items : []).slice(0, 200).map((item) => ({
+    _id: String(item._id || ""),
+    sku: String(item.sku || ""),
+    name: String(item.name || ""),
+    baseName: String(item.baseName || ""),
+    quantity: Number(item.quantity) || 1,
+    unitPrice: Number(item.unitPrice ?? item.price) || 0,
+    price: Number(item.price ?? item.unitPrice) || 0,
+    comment: String(item.comment || "").slice(0, 500),
+    selectedAttributes: item.selectedAttributes && typeof item.selectedAttributes === "object" ? item.selectedAttributes : {},
+    packageSize: Number(item.packageSize) || Number(item.quantity) || 1,
+    ...(item.quantities !== undefined ? { quantities: item.quantities } : {}),
+  }));
+
 const createPayment = async (req, res) => {
   try {
     const requestData = req.body;
-    const userId = requestData.UserId || null;
+    // Prefer the verified token; fall back to the legacy body field (validation only).
+    const verifiedUid = await uidFromRequest(req);
+    const userId = verifiedUid || requestData.UserId || null;
+    const clientOrder = requestData.Order || null;
+    delete requestData.Order;
+    let validationDetails = null;
 
     // SECURITY: Validate cart prices against database
     if (requestData.Items && Array.isArray(requestData.Items)) {
@@ -345,6 +385,7 @@ const createPayment = async (req, res) => {
 
       // Log validation details
       if (validation.details) {
+        validationDetails = validation.details;
         console.log("📊 Validated order:", validation.details);
       }
     }
@@ -364,13 +405,24 @@ const createPayment = async (req, res) => {
     }
     requestData.GroupPrivateToken = groupPrivateToken;
 
+    // Server-side order record (only for a signed-in customer with a validated cart).
+    let orderId = null;
+    if (verifiedUid && clientOrder && validationDetails) {
+      orderId = orderService.newOrderId();
+      requestData.Custom1 = orderId;           // echoed back in the IPN
+      requestData.IPNURL = `${PUBLIC_BASE_URL}/api/payment/ipn`;
+      requestData.IPNMethod = 1;               // POST
+    } else {
+      delete requestData.IPNURL;               // never let the browser pick the IPN target
+    }
+
     // Don't log full request data in production (contains sensitive info)
     if (process.env.NODE_ENV !== "production") {
       console.log("📤 Sending payment request to iCredit");
     }
 
     const response = await fetch(
-      "https://icredit.rivhit.co.il/API/PaymentPageRequest.svc/GetUrl",
+      `${PAGE_API}/GetUrl`,
       {
         method: "POST",
         headers: {
@@ -411,10 +463,42 @@ const createPayment = async (req, res) => {
     }
 
     if (data.Status === 0 && data.URL) {
+      if (orderId) {
+        try {
+          let profile = {};
+          const userDoc = await admin.firestore().collection("users").doc(verifiedUid).get();
+          if (userDoc.exists) profile = userDoc.data();
+          await orderService.createPendingOrder({
+            userId: verifiedUid,
+            salePrivateToken: data.PrivateSaleToken,
+            order: {
+              orderId,
+              cartItems: sanitizeCartItems(clientOrder.cartItems),
+              totalPrice: Math.round(validationDetails.total * 100) / 100,
+              shippingCost: validationDetails.shipping,
+              craneUnloadCost: validationDetails.craneUnload,
+              cartDiscountPercent: validationDetails.cartDiscountPercent || 0,
+              shippingAddress: clientOrder.shippingAddress && typeof clientOrder.shippingAddress === "object" ? clientOrder.shippingAddress : {},
+              customer: {
+                name: profile.name || `${requestData.CustomerFirstName || ""} ${requestData.CustomerLastName || ""}`.trim(),
+                firstName: requestData.CustomerFirstName || "",
+                lastName: requestData.CustomerLastName || "",
+                email: profile.email || requestData.EmailAddress || "",
+                phone: profile.phone || "",
+              },
+            },
+          });
+        } catch (e) {
+          // Without the record the IPN can't save the order — refuse rather than take money blindly.
+          console.error("❌ Could not store pending order:", e.message);
+          return res.status(500).json({ success: false, error: "שגיאה בשמירת ההזמנה", message: "Could not create order" });
+        }
+      }
       res.json({
         success: true,
         paymentUrl: data.URL,
         salePrivateToken: data.PrivateSaleToken,
+        orderId,
       });
     } else {
       res.status(400).json({
@@ -432,10 +516,48 @@ const createPayment = async (req, res) => {
     });
   }
 };
+/**
+ * iCredit IPN (server-to-server). The body is only a hint — finalizeOrder confirms the
+ * payment with SaleDetails using the token we stored, so a forged IPN achieves nothing.
+ */
+const paymentIpn = async (req, res) => {
+  const body = { ...(req.query || {}), ...(req.body || {}) };
+  const orderId = String(body.Custom1 || "").trim();
+  // Always 200 quickly so iCredit doesn't hammer retries; work continues below.
+  res.status(200).send("OK");
+  if (!/^\d{13}-[0-9a-f]{8}$/.test(orderId)) {
+    console.warn("⚠️ [IPN] without a valid order id", body.SaleId ? `sale=${body.SaleId}` : "");
+    return;
+  }
+  try {
+    const result = await orderService.finalizeOrder(orderId, "ipn");
+    console.log(`[IPN] ${orderId} -> ${result.status}`);
+  } catch (e) {
+    console.error(`❌ [IPN] ${orderId} failed:`, e.message);
+  }
+};
+
+/** Called by /order-success. Same finalizer; the customer only sees their own order. */
+const confirmOrder = async (req, res) => {
+  const uid = await uidFromRequest(req);
+  if (!uid) return res.status(401).json({ status: "unauthorized" });
+  const orderId = String(req.body?.orderId || "");
+  if (!/^\d{13}-[0-9a-f]{8}$/.test(orderId)) return res.status(400).json({ status: "bad_request" });
+  try {
+    const snap = await admin.firestore().collection("pendingOrders").doc(orderId).get();
+    if (!snap.exists || snap.data().userId !== uid) return res.status(404).json({ status: "not_found" });
+    const result = await orderService.finalizeOrder(orderId, "browser");
+    res.json(result);
+  } catch (e) {
+    console.error(`❌ [CONFIRM] ${orderId} failed:`, e.message);
+    res.status(500).json({ status: "error" });
+  }
+};
+
 const verifyPayment = async (req, res) => {
   try {
     const response = await fetch(
-      "https://testicredit.rivhit.co.il/API/PaymentPageRequest.svc/Verify",
+      `${PAGE_API}/Verify`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -454,7 +576,7 @@ const verifyPayment = async (req, res) => {
 const getSaleDetails = async (req, res) => {
   try {
     const response = await fetch(
-      "https://icredit.rivhit.co.il/API/PaymentPageRequest.svc/SaleDetails",
+      `${PAGE_API}/SaleDetails`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -471,4 +593,4 @@ const getSaleDetails = async (req, res) => {
   }
 };
 
-module.exports = { createPayment, verifyPayment, getSaleDetails };
+module.exports = { createPayment, verifyPayment, getSaleDetails, paymentIpn, confirmOrder };
