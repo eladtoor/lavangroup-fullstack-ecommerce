@@ -67,6 +67,9 @@ export default function Footer() {
             >
               <FaEnvelope className="text-lavan-gold" aria-hidden="true" /> Lavan1414@gmail.com
             </a>
+            <p className="text-lavan-mist">משרדים: אבא אבן 8, הרצליה פיתוח · אספקה במשלוח בלבד</p>
+            <p className="text-lavan-mist">הזמנות באתר 24/7</p>
+            <p className="text-lavan-mist whitespace-nowrap">סוכנים: א׳–ה׳, 08:00–17:30</p>
           </div>
           <a
             href="https://wa.me/972505342813"
