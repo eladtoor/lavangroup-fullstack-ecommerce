@@ -77,7 +77,7 @@ export default function Home() {
                 '@type': 'OpeningHoursSpecification',
                 dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
                 opens: '08:00',
-                closes: '17:30',
+                closes: '18:00',
               },
               availableLanguage: ['Hebrew'],
               email: 'Lavan1414@gmail.com',
