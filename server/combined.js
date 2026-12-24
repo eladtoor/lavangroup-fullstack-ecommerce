@@ -36,6 +36,14 @@ async function start() {
     }
   });
 
+  // Next 14 also listens for WebSocket upgrades, and proxies one whose target is
+  // not a plain path (GHSA-c4j6-fc7j-m34r, fixed only in Next 15). Registered
+  // first, so Next sees the cleaned URL. Remove after upgrading Next.
+  server.prependListener("upgrade", (req) => {
+    const pathname = req.url.split("?")[0];
+    if (!pathname.startsWith("/") || /\\|\/\//.test(pathname)) req.url = "/";
+  });
+
   // Setup middleware (CORS, body parser, security headers)
   setupMiddleware(app);
 
