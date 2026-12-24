@@ -217,7 +217,7 @@ async function retryInvoice(orderId, variant) {
   });
 
   try {
-    const existing = await accountit.findDocumentByRef(`WEB-${orderId}`);
+    const existing = await accountit.findDocumentByRef(accountit.invoiceRef(orderId));
     const result = existing || (await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef, variant }));
     await ref.update({ invoice: { status: "issued", docnum: result.docnum, id: result.id, at: admin.firestore.Timestamp.now(), found: !!existing } });
     await db().collection("users").doc(order.userId).collection("purchases").doc(orderId)
