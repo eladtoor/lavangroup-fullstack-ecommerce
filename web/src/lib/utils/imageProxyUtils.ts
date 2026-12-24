@@ -1,3 +1,5 @@
+import { adminPost } from '@/utils/adminApi';
+
 /**
  * Upload an external image URL to Cloudinary via backend proxy
  * This ensures all product images are stored reliably on Cloudinary
@@ -8,15 +10,8 @@
  */
 export const uploadExternalImageToCloudinary = async (externalImageUrl: string): Promise<string> => {
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    
-    const response = await fetch(`${apiUrl}/api/images/proxy`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ imageUrl: externalImageUrl }),
-    });
+    // The endpoint is admin-only, so the request carries the admin's token.
+    const response = await adminPost('/api/images/proxy', { imageUrl: externalImageUrl });
 
     if (!response.ok) {
       const errorData = await response.json();

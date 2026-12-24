@@ -1,5 +1,13 @@
 const nodemailer = require("nodemailer");
 
+// Order fields come from the customer (names, comments, address), so they are
+// escaped before going into the HTML body.
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
+  );
+
 // Sends the customer confirmation + the admin copy. Throws on failure.
 // Used by the HTTP route below and by the server-side order finalizer.
 const sendOrderEmails = async (toEmail, orderData) => {
@@ -27,11 +35,11 @@ const sendOrderEmails = async (toEmail, orderData) => {
   const shippingAddressHTML = `
 <h3 style="margin-top: 20px;">כתובת למשלוח:</h3>
 <ul style="list-style: none; padding: 0;">
-  <li>עיר: ${orderData.shippingAddress?.city || "לא צויין"}</li>
-  <li>רחוב: ${orderData.shippingAddress?.street || "לא צויין"}</li>
-  <li>דירה: ${orderData.shippingAddress?.apartment || "לא צויין"}</li>
-  <li>קומה: ${orderData.shippingAddress?.floor || "לא צויין"}</li>
-  <li>כניסה: ${orderData.shippingAddress?.entrance || "לא צויין"}</li>
+  <li>עיר: ${esc(orderData.shippingAddress?.city || "לא צויין")}</li>
+  <li>רחוב: ${esc(orderData.shippingAddress?.street || "לא צויין")}</li>
+  <li>דירה: ${esc(orderData.shippingAddress?.apartment || "לא צויין")}</li>
+  <li>קומה: ${esc(orderData.shippingAddress?.floor || "לא צויין")}</li>
+  <li>כניסה: ${esc(orderData.shippingAddress?.entrance || "לא צויין")}</li>
 </ul>
 `;
 
@@ -76,7 +84,7 @@ ${shippingAddressText}
     html: `
 <div style="direction: rtl; text-align: right; font-family: Arial, sans-serif; color: #333;">
   <h1 style="color: #2e7d32;">תודה על ההזמנה שלך!</h1>
-  <p><strong>מספר הזמנה:</strong> ${orderData.purchaseId}</p>
+  <p><strong>מספר הזמנה:</strong> ${esc(orderData.purchaseId)}</p>
 
   <h3 style="margin-top: 20px;">פרטי המוצרים:</h3>
   <ul style="list-style: none; padding: 0;">
@@ -84,13 +92,13 @@ ${shippingAddressText}
       .map(
         (item) => `
       <li style="margin-bottom: 10px;">
-        ${item.baseName || item.name} - ${
+        ${esc(item.baseName || item.name)} - ${esc(
           item.quantity
-        } יחידות - ₪${item.unitPrice.toFixed(2)} ליחידה -
+        )} יחידות - ₪${item.unitPrice.toFixed(2)} ליחידה -
         <strong>סה"כ ₪${(item.unitPrice * item.quantity).toFixed(2)}</strong>
         ${
           item.comment
-            ? `<br><span style="color: #555;"><em>הערה: ${item.comment}</em></span>`
+            ? `<br><span style="color: #555;"><em>הערה: ${esc(item.comment)}</em></span>`
             : ""
         }
       </li>
@@ -101,12 +109,12 @@ ${shippingAddressText}
 
   ${
     orderData.shippingCost > 0
-      ? `<p><strong>משלוח:</strong> ₪${orderData.shippingCost}</p>`
+      ? `<p><strong>משלוח:</strong> ₪${esc(orderData.shippingCost)}</p>`
       : ""
   }
   ${
     orderData.craneUnloadCost > 0
-      ? `<p><strong>פריקת מנוף:</strong> ₪${orderData.craneUnloadCost}</p>`
+      ? `<p><strong>פריקת מנוף:</strong> ₪${esc(orderData.craneUnloadCost)}</p>`
       : ""
   }
 
@@ -146,15 +154,18 @@ ${shippingAddressText}
 };
 
 const sendOrderConfirmationEmail = async (req, res) => {
-  const { toEmail, orderData } = req.body;
+  // The recipient is the signed-in customer, never an address from the request.
+  const toEmail = req.user?.email;
+  const { orderData } = req.body;
+  if (!toEmail) {
+    return res.status(400).json({ message: "No email on this account." });
+  }
   try {
     await sendOrderEmails(toEmail, orderData);
     res.status(200).json({ message: "Emails sent successfully!" });
   } catch (error) {
     console.error("❌ Error sending email:", error);
-    res
-      .status(500)
-      .json({ message: "Failed to send email.", details: error.message });
+    res.status(500).json({ message: "Failed to send email." });
   }
 };
 
