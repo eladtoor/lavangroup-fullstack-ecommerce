@@ -53,8 +53,8 @@ export default function ConfirmationModal({
                   </p>
                 )}
                 <p>כמות: {item.quantity}</p>
-                <p>מחיר ליחידה: ₪{(item.unitPrice?.toFixed(2) || item.price?.toFixed(2) || 0)}</p>
-                <p>סה"כ: ₪{((item.unitPrice || item.price || 0) * item.quantity).toFixed(2)}</p>
+                <p>מחיר ליחידה (לפני מע״מ): ₪{(item.unitPrice?.toFixed(2) || item.price?.toFixed(2) || 0)}</p>
+                <p>סה"כ לפני מע״מ: ₪{((item.unitPrice || item.price || 0) * item.quantity).toFixed(2)}</p>
                 {item.comment && <p className="italic text-gray-500">הערה: {item.comment}</p>}
               </div>
             ))}

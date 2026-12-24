@@ -10,7 +10,8 @@ import { useAppDispatch, useAppSelector } from '@/lib/redux/hooks';
 import { addToCart } from '@/lib/redux/slices/cartSlice';
 import { saveCartToFirestore } from '@/utils/cartUtils';
 import { cleanDescription } from '@/lib/utils/textUtils';
-import { attrEffective, attrRegular, baseEffective, baseRegular } from '@/lib/utils/pricing';
+import { attrEffective, attrRegular, baseEffective, baseRegular, withVat } from '@/lib/utils/pricing';
+import { productAlias } from '@/lib/product-aliases';
 
 type ProductVariation = {
   attributes: Record<string, { value: string; price: number; salePrice?: number }>;
@@ -406,6 +407,13 @@ export default function ProductDetails({
           </h1>
         )}
 
+        {mode === 'page' && productAlias(product._id) && (
+          <p className="text-sm text-gray-600 mb-3">
+            {productAlias(product._id)!.brand && <>יצרן: {productAlias(product._id)!.brand} · </>}
+            ידוע גם בשם: {productAlias(product._id)!.aka.join(', ')}
+          </p>
+        )}
+
         {productMaterialGroup && (
           <div className="mb-4">
             <span className="inline-flex items-center bg-lavan-sand text-lavan-navy border border-lavan-line px-4 py-1.5 text-sm font-medium">
@@ -462,30 +470,34 @@ export default function ProductDetails({
               ) : originalPrice > updatedPrice + 0.005 ? (
                 <div className="space-y-1">
                   <p className="text-lg text-gray-500 line-through">
-                    ₪{(originalPrice * (selectedQuantity || 1)).toFixed(2)}
+                    ₪{withVat(originalPrice * (selectedQuantity || 1)).toFixed(2)}
                   </p>
-                  <div className="flex items-baseline gap-3">
+                  <div className={`flex flex-wrap items-baseline gap-x-3 ${mode === 'modal' ? 'justify-center' : ''}`}>
                     <p className="text-3xl font-bold text-red-600">
-                      ₪{totalPrice.toFixed(2)}
+                      ₪{withVat(totalPrice).toFixed(2)}
                     </p>
+                    <span className="text-sm text-gray-500 whitespace-nowrap">כולל מע״מ</span>
                     <span className="inline-flex items-center rounded-full bg-red-100 text-red-700 px-3 py-1 text-sm font-semibold">
                       {Math.round((1 - updatedPrice / originalPrice) * 100)}% הנחה
                     </span>
                   </div>
+                  <p className="text-sm text-gray-500">₪{totalPrice.toFixed(2)} לפני מע״מ</p>
                   <p className="text-sm text-gray-600">
                     {isPackProduct && selectedQuantity
-                      ? `לאריזה של ${selectedQuantity} יח' (₪${(totalPrice / selectedQuantity).toFixed(2)} ליחידה)`
+                      ? `לאריזה של ${selectedQuantity} יח' (₪${withVat(totalPrice / selectedQuantity).toFixed(2)} ליחידה)`
                       : 'ליחידה'}
                   </p>
                 </div>
               ) : (
                 <div>
-                  <p className="text-3xl font-bold text-gray-900">
-                    ₪{totalPrice.toFixed(2)}
+                  <p className={`flex flex-wrap items-baseline gap-x-3 ${mode === 'modal' ? 'justify-center' : ''}`}>
+                    <span className="text-3xl font-bold text-gray-900">₪{withVat(totalPrice).toFixed(2)}</span>
+                    <span className="text-sm text-gray-500 whitespace-nowrap">כולל מע״מ</span>
                   </p>
+                  <p className="text-sm text-gray-500">₪{totalPrice.toFixed(2)} לפני מע״מ</p>
                   <p className="text-sm text-gray-600 mt-1">
                     {isPackProduct && selectedQuantity
-                      ? `לאריזה של ${selectedQuantity} יח' (₪${(totalPrice / selectedQuantity).toFixed(2)} ליחידה)`
+                      ? `לאריזה של ${selectedQuantity} יח' (₪${withVat(totalPrice / selectedQuantity).toFixed(2)} ליחידה)`
                       : 'ליחידה'}
                   </p>
                 </div>

@@ -1,7 +1,8 @@
 // Title and description of a product page as search engines show them.
-// Catalog prices are before VAT (the cart adds 18%), so a price here is always marked "+ מע״מ".
+// Catalog prices are before VAT (the cart adds 18%); the price shown here includes it.
 
-import { attrEffective, baseEffective } from '@/lib/utils/pricing';
+import { attrEffective, baseEffective, withVat } from '@/lib/utils/pricing';
+import { brandedName, productAlias } from '@/lib/product-aliases';
 import { stripHtml } from '@/lib/utils/textUtils';
 
 const SIZE_RE = /(\d+(?:\.\d+)?)\s*(ק["״']?ג|ליטר|מ["״]ל|גרם)(?![א-ת])/g;
@@ -37,7 +38,7 @@ const cut = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')}…`;
 
 export function productSeo(product: any): { title: string; description: string } {
-  const name = String(product['שם']).trim();
+  const name = brandedName(product);
   const size = packSize(product);
   const fullName = size && !new RegExp(SIZE_RE.source).test(name) ? `${name} ${size}` : name;
   const { price, from } = lowestPrice(product);
@@ -48,10 +49,12 @@ export function productSeo(product: any): { title: string; description: string }
 
   const priceText =
     price > 0
-      ? `${from ? 'החל מ-' : ''}₪${price} + מע״מ${packs.length ? ` ליחידה, מינימום ${Math.min(...packs)}` : ''}. `
+      ? `${from ? 'החל מ-' : ''}₪${withVat(price)} כולל מע״מ${packs.length ? ` ליחידה, מינימום ${Math.min(...packs)}` : ''}. `
       : '';
   const closing = ' הזמנה באתר לבן גרופ עם משלוח.';
-  const lead = `${fullName}: ${priceText}`;
+  // The most searched other name that the title doesn't already contain.
+  const aka = productAlias(product._id)?.aka.find((other) => !fullName.includes(other));
+  const lead = `${fullName}${aka ? ` (${aka})` : ''}: ${priceText}`;
   const room = Math.max(160 - lead.length - closing.length, 40);
   const middle = about ? cut(about, room).replace(/([^.…!?])$/, '$1.') : '';
 
