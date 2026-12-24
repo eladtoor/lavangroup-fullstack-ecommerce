@@ -29,6 +29,7 @@ import { collection, addDoc, getDocs, deleteDoc, doc, setDoc, getDoc } from 'fir
 import { db } from '@/lib/firebase';
 import { uploadImageToCloudinary } from '@/lib/utils/cloudinaryUpload';
 import { processImageUrl } from '@/lib/utils/imageProxyUtils';
+import { hasListPrice } from '@/lib/utils/pricing';
 
 const initialProductState = {
   מזהה: '',
@@ -478,8 +479,7 @@ function AdminPanelContent() {
       })
       .filter(
         (product) =>
-          product['מחיר רגיל'] &&
-          Number(product['מחיר רגיל']) > 0 &&
+          hasListPrice(product) &&
           product['תמונות'] &&
           String(product['תמונות']).trim() !== ''
       );
@@ -1264,7 +1264,7 @@ function AdminPanelContent() {
                       <div className="flex-1">
                         <div className="font-semibold">{product.שם}</div>
                         <div className="text-sm text-gray-600">
-                          מק"ט: {product['מק"ט']} | מחיר: ₪{product['מחיר רגיל']}
+                          מק"ט: {product['מק"ט']} | מחיר: {product['מחיר רגיל'] ? `₪${product['מחיר רגיל']}` : 'לפי בחירה'}
                         </div>
                       </div>
                     </label>
