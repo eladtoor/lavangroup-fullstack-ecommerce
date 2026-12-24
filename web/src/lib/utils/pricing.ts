@@ -37,4 +37,5 @@ export const hasListPrice = (
   p: Priced & { variations?: Array<{ attributes?: Record<string, PricedAttr> }> | null },
 ): boolean =>
   baseRegular(p) > 0 ||
-  (p.variations ?? []).some((v) => Object.values(v.attributes ?? {}).some((a) => attrRegular(a) > 0));
+  (Array.isArray(p.variations) &&
+    p.variations.some((v) => Object.values(v?.attributes ?? {}).some((a) => attrRegular(a) > 0)));
