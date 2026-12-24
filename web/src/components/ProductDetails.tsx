@@ -633,6 +633,17 @@ export default function ProductDetails({
                 הצעת מחיר לכמות / ייעוץ טכני
               </a>
             )}
+            {mode === 'page' && (hasBasePrice || hasVariationPricing) && (
+              <a
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`שלום, יש לי שאלה על המוצר: ${product.שם}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-green-600 py-3 font-bold text-green-700 hover:bg-green-50 transition"
+              >
+                <FaWhatsapp aria-hidden="true" />
+                שאלה על המוצר בוואטסאפ
+              </a>
+            )}
           </div>
         )}
       </div>

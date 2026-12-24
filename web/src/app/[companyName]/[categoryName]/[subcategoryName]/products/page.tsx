@@ -1,6 +1,8 @@
 import { Metadata } from 'next';
 import { permanentRedirect } from 'next/navigation';
-import { fetchCategories } from '@/lib/api';
+import { getCategoryProducts, getCategoryText, getNavCategories } from '@/lib/catalog-server';
+import { brandTitle } from '@/lib/seo';
+import { buildProductCanonicalPath } from '@/lib/product-slug';
 import ProductsContent from './ProductsContent';
 import StructuredData from '@/components/StructuredData';
 import {
@@ -11,52 +13,10 @@ import {
   isValidCompanySlug,
   CANONICAL_BASE_URL,
 } from '@/lib/category-slugs';
-import { baseEffective } from '@/lib/utils/pricing';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 type Props = {
   params: { companyName: string; categoryName: string; subcategoryName: string };
 };
-
-// Fetch SEO text for a subcategory
-async function fetchSubcategorySeoText(categoryName: string, subcategoryName: string): Promise<{
-  seoTitle?: string;
-  seoDescription?: string;
-  seoContent?: string;
-} | null> {
-  try {
-    // Naming convention: "category - subcategory"
-    const seoName = `${categoryName} - ${subcategoryName}`;
-    const response = await fetch(
-      `${API_BASE_URL}/api/category-seo-text/${encodeURIComponent(seoName)}`,
-      { next: { revalidate: 3600 } } // Cache for 1 hour
-    );
-    if (response.ok) {
-      return response.json();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-// Fetch products for a subcategory (for SSR)
-async function fetchSubcategoryProducts(categoryName: string, subcategoryName: string): Promise<any[]> {
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/products/category/${encodeURIComponent(categoryName)}/${encodeURIComponent(subcategoryName)}`,
-      { next: { revalidate: 300 } } // Cache for 5 minutes
-    );
-    if (response.ok) {
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
-    }
-    return [];
-  } catch {
-    return [];
-  }
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categoryName, subcategoryName, companyName } = parseUrlParams(params);
@@ -64,27 +24,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonicalPath = getCategoryCanonicalPath(companyName, categoryName, subcategoryName);
 
   try {
-    // Fetch categories and SEO text in parallel
-    const [categoriesData, seoText] = await Promise.all([
-      fetchCategories(),
-      fetchSubcategorySeoText(categoryName, subcategoryName)
+    const [categories, seoText, products] = await Promise.all([
+      getNavCategories(),
+      getCategoryText(`${categoryName} - ${subcategoryName}`),
+      getCategoryProducts(categoryName, subcategoryName),
     ]);
-
-    const categories: any[] = Array.isArray(categoriesData)
-      ? categoriesData
-      : Object.values(categoriesData || {});
 
     const category = categories.find((c: any) => c.categoryName === categoryName);
 
-    if (!category) {
+    if (categories.length > 0 && !category) {
       return { title: 'קטגוריה לא נמצאה | Lavangroup' };
     }
 
-    const subCategory = category.subCategories?.find(
+    const subCategory = category?.subCategories?.find(
       (s: any) => s.subCategoryName === subcategoryName
     );
 
-    if (!subCategory) {
+    if (categories.length > 0 && !subCategory) {
       return { title: 'תת קטגוריה לא נמצאה | Lavangroup' };
     }
 
@@ -93,8 +49,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const description = seoText?.seoDescription || `קנה מוצרי ${subcategoryName} מתוך ${categoryName} באתר לבן גרופ. משלוחים מהירים לכל הארץ.`;
 
     return {
-      title,
+      title: brandTitle(title),
       description,
+      // An empty subcategory has nothing to offer a searcher.
+      ...(products?.length === 0 ? { robots: { index: false, follow: true } } : {}),
       alternates: {
         canonical: canonicalUrl,
       },
@@ -102,13 +60,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title,
         description,
         url: canonicalPath,
-        images: subCategory.תמונה ? [{ url: subCategory.תמונה, width: 1200, height: 630, alt: subcategoryName }] : [{ url: '/logo.png', width: 800, height: 600, alt: 'Lavangroup' }],
+        images: subCategory?.תמונה ? [{ url: subCategory!.תמונה, width: 1200, height: 630, alt: subcategoryName }] : [{ url: '/logo.png', width: 800, height: 600, alt: 'Lavangroup' }],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
-        images: subCategory.תמונה ? [subCategory.תמונה] : ['/logo.png'],
+        images: subCategory?.תמונה ? [subCategory!.תמונה] : ['/logo.png'],
       },
     };
   } catch (error) {
@@ -142,10 +100,11 @@ export default async function Page({ params }: Props) {
   }
 
   // Fetch products and SEO text on server for SSR
-  const [products, seoText] = await Promise.all([
-    fetchSubcategoryProducts(categoryName, subcategoryName),
-    fetchSubcategorySeoText(categoryName, subcategoryName)
+  const [productsData, seoText] = await Promise.all([
+    getCategoryProducts(categoryName, subcategoryName),
+    getCategoryText(`${categoryName} - ${subcategoryName}`),
   ]);
+  const products = productsData ?? [];
 
   // Breadcrumb Schema
   const breadcrumbJsonLd = {
@@ -180,18 +139,8 @@ export default async function Page({ params }: Props) {
     itemListElement: products.map((product, index) => ({
       '@type': 'ListItem',
       position: index + 1,
-      item: {
-        '@type': 'Product',
-        name: product.שם,
-        description: product['תיאור'] || product['תיאור קצר'] || product.שם,
-        image: product.תמונות || undefined,
-        offers: {
-          '@type': 'Offer',
-          priceCurrency: 'ILS',
-          price: baseEffective(product),
-          availability: 'https://schema.org/InStock',
-        },
-      },
+      name: product.שם,
+      url: `${CANONICAL_BASE_URL}${buildProductCanonicalPath(product)}`,
     })),
   };
 

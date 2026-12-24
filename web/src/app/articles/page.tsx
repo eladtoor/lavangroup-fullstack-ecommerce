@@ -1,3 +1,4 @@
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default function ArticlesIndex() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const articles = [...ARTICLES].sort((a, b) => b.datePublished.localeCompare(a.datePublished));
 
   const jsonLd = [

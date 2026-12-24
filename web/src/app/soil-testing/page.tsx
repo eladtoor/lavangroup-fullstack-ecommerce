@@ -1,3 +1,4 @@
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -59,7 +60,7 @@ const FAQ = [
 ];
 
 export default function SoilTestingPage() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const jsonLd = [
     {
       '@context': 'https://schema.org',

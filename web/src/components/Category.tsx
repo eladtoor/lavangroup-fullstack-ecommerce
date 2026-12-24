@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { buildCategoryUrl } from '@/lib/category-slugs';
 
 interface Subcategory {
@@ -22,13 +22,6 @@ interface CategoryProps {
 }
 
 export default function Category({ title, subcategories }: CategoryProps) {
-  const router = useRouter();
-
-  const moveToSubcategory = (subcategoryName: string) => {
-    const url = buildCategoryUrl(title, subcategoryName);
-    router.push(url);
-  };
-
   const subcategoryArray = Array.isArray(subcategories)
     ? subcategories
     : Object.values(subcategories);
@@ -51,12 +44,12 @@ export default function Category({ title, subcategories }: CategoryProps) {
               : finalImage;
 
             return (
-              <button
+              <Link
                 key={index}
+                href={buildCategoryUrl(title, subcategory.categoryName)}
                 title={`עבור לקטגוריית ${subcategory.categoryName} - מגוון מוצרים איכותיים`}
                 aria-label={`עבור לקטגוריית ${subcategory.categoryName}`}
                 className="flex flex-col items-center bg-lavan-sand border border-lavan-line p-3 md:p-4 transition-colors duration-200 hover:border-lavan-gold hover:bg-lavan-sand2"
-                onClick={() => moveToSubcategory(subcategory.categoryName)}
               >
                 <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden mb-2 aspect-square">
                   <Image
@@ -73,7 +66,7 @@ export default function Category({ title, subcategories }: CategoryProps) {
                 <p className="text-xs md:text-sm font-medium text-lavan-navy text-center line-clamp-2">
                   {subcategory.categoryName}
                 </p>
-              </button>
+              </Link>
             );
           })
         ) : (

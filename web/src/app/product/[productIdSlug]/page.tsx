@@ -5,15 +5,18 @@ import ProductDetails from '@/components/ProductDetails';
 import ProductSchema from '@/components/ProductSchema';
 import StructuredData from '@/components/StructuredData';
 import Breadcrumbs from '@/components/Breadcrumbs';
-import { fetchProductById, fetchCategories } from '@/lib/api';
+import ProductCard from '@/components/ProductCard';
+import { fetchProductById } from '@/lib/api';
+import { getCategoryProducts } from '@/lib/catalog-server';
+import { brandTitle } from '@/lib/seo';
 import {
   buildProductCanonicalPath,
   isMongoObjectId,
   parseProductIdSlug,
   slugifyProductName,
 } from '@/lib/product-slug';
-import { buildCategoryUrl } from '@/lib/category-slugs';
-import { baseEffective } from '@/lib/utils/pricing';
+import { buildCategoryUrl, CANONICAL_BASE_URL } from '@/lib/category-slugs';
+import { baseEffective, hasListPrice } from '@/lib/utils/pricing';
 
 type Props = {
   params: { productIdSlug: string };
@@ -24,10 +27,8 @@ type Props = {
 // which opts out of Next's own request dedupe, so without this each render made
 // two identical API round-trips. React cache() scopes one call per request.
 const getProduct = cache((id: string) => fetchProductById(id));
-const getCategories = cache(() => fetchCategories());
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
   const { id } = parseProductIdSlug(params.productIdSlug);
 
   if (!isMongoObjectId(id)) {
@@ -42,6 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     const canonicalPath = buildProductCanonicalPath(product);
     const title = `${product.שם} | Lavangroup`;
+    const pageTitle = brandTitle(product.שם);
 
     // Build rich fallback description with product details
     const materialGroupHebrew: Record<string, string> = {
@@ -59,7 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const image = product.תמונות || '/logo.png';
 
     return {
-      title,
+      title: pageTitle,
       description,
       alternates: {
         canonical: canonicalPath,
@@ -88,7 +90,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const { id, slug } = parseProductIdSlug(params.productIdSlug);
 
   if (!isMongoObjectId(id)) notFound();
@@ -136,46 +138,27 @@ export default async function ProductPage({ params }: Props) {
   // Build full breadcrumb path by finding which category contains this product
   const breadcrumbItems: Array<{ label: string; href?: string }> = [{ label: 'דף הבית', href: '/' }];
 
-  try {
-    const categoriesData = await getCategories();
-    const categories: any[] = Array.isArray(categoriesData)
-      ? categoriesData
-      : Object.values(categoriesData || {});
+  // The product's own category field, e.g. "Category > Subcategory, Other category".
+  const [categoryName, subcategoryName] = String(product['קטגוריות'] || '')
+    .split(',')[0]
+    .split('>')
+    .map((part: string) => part.trim());
 
-    // Find which category and subcategory this product belongs to
-    let foundProduct = false;
-    for (const category of categories) {
-      // Check if product is in main category products
-      if (category.products?.some((p: any) => p._id === product._id || p.productId === product._id)) {
-        breadcrumbItems.push({
-          label: category.categoryName,
-          href: buildCategoryUrl('טמבור', category.categoryName),
-        });
-        foundProduct = true;
-        break;
-      }
-
-      // Check subcategories
-      if (category.subCategories && Array.isArray(category.subCategories)) {
-        for (const subcategory of category.subCategories) {
-          if (subcategory.products?.some((p: any) => p._id === product._id || p.productId === product._id)) {
-            breadcrumbItems.push({
-              label: category.categoryName,
-              href: buildCategoryUrl('טמבור', category.categoryName),
-            });
-            breadcrumbItems.push({
-              label: subcategory.subCategoryName,
-              href: buildCategoryUrl('טמבור', category.categoryName, subcategory.subCategoryName),
-            });
-            foundProduct = true;
-            break;
-          }
-        }
-        if (foundProduct) break;
-      }
+  let related: any[] = [];
+  if (categoryName) {
+    breadcrumbItems.push({ label: categoryName, href: buildCategoryUrl('טמבור', categoryName) });
+    if (subcategoryName) {
+      breadcrumbItems.push({
+        label: subcategoryName,
+        href: buildCategoryUrl('טמבור', categoryName, subcategoryName),
+      });
     }
-  } catch (error) {
-    console.error('Error fetching categories for breadcrumbs:', error);
+    // Links between products of the same group, priced ones first.
+    const siblings = (await getCategoryProducts(categoryName, subcategoryName)) ?? [];
+    related = siblings
+      .filter((p) => p._id !== product._id && p['תמונות'])
+      .sort((a, b) => Number(hasListPrice(b)) - Number(hasListPrice(a)))
+      .slice(0, 5);
   }
 
   // Add product name as final breadcrumb
@@ -194,7 +177,6 @@ export default async function ProductPage({ params }: Props) {
       <StructuredData data={breadcrumbJsonLd} />
       <ProductSchema
         product={product}
-        finalPrice={baseEffective(product) || product['מחיר רגיל']}
         availability="InStock"
         url={`${baseUrl}${canonicalPath}`}
       />
@@ -202,6 +184,19 @@ export default async function ProductPage({ params }: Props) {
       <Breadcrumbs items={breadcrumbItems} />
 
       <ProductDetails product={product} mode="page" priority />
+
+      {related.length > 0 && (
+        <section className="mt-12" aria-labelledby="related-products">
+          <h2 id="related-products" className="text-2xl font-bold text-gray-900 mb-5">
+            מוצרים נוספים ב{subcategoryName || categoryName}
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-5 justify-items-center">
+            {related.map((p) => (
+              <ProductCard key={p._id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

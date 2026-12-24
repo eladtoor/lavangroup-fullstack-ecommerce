@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
+import { attrEffective, baseEffective } from '@/lib/utils/pricing';
 
 interface ProductSchemaProps {
   product: {
@@ -13,7 +15,6 @@ interface ProductSchemaProps {
     'מק"ט'?: string;
     [key: string]: any;
   };
-  finalPrice?: number;
   availability?: 'InStock' | 'OutOfStock' | 'PreOrder';
   /**
    * Optional URL for the product page.
@@ -24,11 +25,25 @@ interface ProductSchemaProps {
 
 export default function ProductSchema({ 
   product, 
-  finalPrice, 
   availability = 'InStock',
   url,
 }: ProductSchemaProps) {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
+
+  // What a customer can actually pay: the base price, plus the chosen option for variable products.
+  const base = baseEffective(product);
+  const variationPrices = (Array.isArray(product.variations) ? product.variations : [])
+    .map((v: any) =>
+      Object.values(v?.attributes ?? {}).reduce<number>((sum, a: any) => sum + attrEffective(a), base)
+    )
+    .filter((price) => price > 0);
+  const prices = variationPrices.length > 0 ? variationPrices : base > 0 ? [base] : [];
+
+  // Google rejects a Product without an offer, so a quote-only product gets no Product markup.
+  if (prices.length === 0) return null;
+
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
   
   const productSchema: Record<string, any> = {
     "@context": "https://schema.org",
@@ -37,14 +52,11 @@ export default function ProductSchema({
     "description": product['תיאור קצר'] || product.תיאור || product.שם,
     "image": product.תמונות || `${baseUrl}/placeholder-product.png`,
     "sku": product['מק"ט'] || product._id,
-    "brand": {
-      "@type": "Brand",
-      "name": "לבן גרופ"
-    },
     "offers": {
-      "@type": "Offer",
+      ...(low === high
+        ? { "@type": "Offer", "price": low }
+        : { "@type": "AggregateOffer", "lowPrice": low, "highPrice": high, "offerCount": prices.length }),
       "priceCurrency": "ILS",
-      "price": finalPrice || product['מחיר רגיל'],
       "availability": `https://schema.org/${availability}`,
       "seller": {
         "@type": "Organization",

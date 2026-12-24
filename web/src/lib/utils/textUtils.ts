@@ -1,27 +1,21 @@
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", ndash: '–', mdash: '—' };
+
 /**
- * Strip HTML tags from a string
+ * Strip HTML tags from a string.
+ * Must give the same result on the server and in the browser: product cards are rendered on both,
+ * and any difference breaks hydration of the whole page.
  */
 export const stripHtml = (html: string): string => {
   if (!html) return '';
 
-  // Remove HTML tags
-  const text = html.replace(/<[^>]*>/g, '');
-
-  // Decode common HTML entities
-  const textarea = typeof document !== 'undefined' ? document.createElement('textarea') : null;
-  if (textarea) {
-    textarea.innerHTML = text;
-    return textarea.value;
-  }
-
-  // Fallback for server-side
-  return text
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  return html
+    .replace(/\r\n?/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, code: string) => {
+      if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? match;
+      const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return n <= 0x10ffff ? String.fromCodePoint(n) : match;
+    });
 };
 
 /**

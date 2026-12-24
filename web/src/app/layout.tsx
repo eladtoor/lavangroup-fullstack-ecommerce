@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo, Jost } from "next/font/google";
 import { Providers } from "./providers";
+import { getNavCategories } from "@/lib/catalog-server";
+import { CANONICAL_BASE_URL } from "@/lib/category-slugs";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 // Load Font Awesome CSS FIRST
@@ -54,7 +56,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://lavangroup.co.il"),
+  metadataBase: new URL(CANONICAL_BASE_URL),
   title: {
     template: "%s | Lavangroup",
     default: "Lavangroup - חומרי בניין ושיפוצים",
@@ -97,11 +99,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialCategories = await getNavCategories();
+
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${jost.variable}`}>
       <head>
@@ -115,7 +119,7 @@ export default function RootLayout({
       </head>
       <body className={`${heebo.className} flex flex-col min-h-screen`}>
         <GoogleTagManager />
-        <Providers>
+        <Providers initialCategories={initialCategories}>
           <GTranslateScript />
           <NavBar />
           <main className="flex-grow">{children}</main>

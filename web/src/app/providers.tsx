@@ -2,7 +2,7 @@
 
 import { Provider } from 'react-redux';
 import { store, INITIAL_STATE } from '@/lib/redux/store';
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { initializeFirebaseAuth } from '@/lib/firebase';
 import { initializeWebSocket } from '@/lib/websocket';
 import { revalidateProductsOnFocus } from '@/lib/redux/actions/productActions';
@@ -39,7 +39,26 @@ function RevalidationHandler() {
   return null;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  initialCategories = [],
+}: {
+  children: React.ReactNode;
+  initialCategories?: any[];
+}) {
+  // Seed the categories fetched on the server, for both the server render and the first client
+  // render, so menus and category pages are complete in the HTML that search engines read.
+  const [serverState] = useState(() => {
+    if (!initialCategories.length) return INITIAL_STATE;
+    if (typeof window !== 'undefined') {
+      store.dispatch({ type: 'SET_CATEGORIES', payload: initialCategories });
+    }
+    return {
+      ...INITIAL_STATE,
+      categories: { ...INITIAL_STATE.categories, categories: initialCategories },
+    };
+  });
+
   // Defer non-critical initialization to after page is interactive
   const deferredInit = useCallback(() => {
     // Initialize Firebase auth listener (deferred to not block FID)
@@ -73,7 +92,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // their content. Children now render immediately; persisted state (user, product/category cache)
     // rehydrates in the background. The cart is not persisted (it is loaded from Firestore per user).
     // Guards that depend on the persisted user wait for rehydration via usePersistRehydrated().
-    <Provider store={store} serverState={INITIAL_STATE}>
+    <Provider store={store} serverState={serverState}>
       <RevalidationHandler />
       {children}
     </Provider>

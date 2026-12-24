@@ -1,3 +1,4 @@
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -75,7 +76,7 @@ export default function ArticlePage({ params }: { params: { slug: string } }) {
   const a = getArticle(params.slug);
   if (!a) notFound();
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const url = `${baseUrl}/articles/${a.slug}`;
   const others = ARTICLES.filter((x) => x.slug !== a.slug);
   const related = [...others.filter((x) => x.category === a.category), ...others.filter((x) => x.category !== a.category)].slice(0, 3);

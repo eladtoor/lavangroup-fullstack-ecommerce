@@ -1,3 +1,4 @@
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
@@ -19,7 +20,7 @@ export default function TermsPrivacy() {
     { label: 'תנאי שימוש ומדיניות פרטיות' }
   ];
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

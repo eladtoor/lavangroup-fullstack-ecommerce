@@ -36,61 +36,18 @@ export default function ProductsContent({
   const seoText = initialSeoText;
   const productsLoading = false; // Products are pre-loaded from server
 
-  if (!categories) {
-    return (
-      <div className="container mx-auto mt-24 p-6">
-        <p className="text-center text-gray-600">טוען קטגוריות...</p>
-      </div>
-    );
-  }
-
   // Find the category
   const categoriesArray = Array.isArray(categories) ? categories : Object.values(categories);
   const currentCategory = categoriesArray.find(
     (category: any) => category.categoryName === categoryName
   );
 
-  if (!currentCategory) {
+  if (categoriesArray.length > 0 && !currentCategory) {
     return (
       <div className="container mx-auto mt-24 p-6">
         <p className="text-center text-gray-600">
           לא נמצאה קטגוריה בשם {categoryName}.
         </p>
-      </div>
-    );
-  }
-
-  // Find the subcategory
-  const subCategories = currentCategory.subCategories || [];
-
-  // Try exact match first
-  let currentSubcategory = subCategories.find(
-    (sub: any) => sub.subCategoryName === subcategoryName
-  );
-
-  // If not found, try partial match (for cases like "שליכט צבעוני" vs "שליכט")
-  if (!currentSubcategory) {
-    currentSubcategory = subCategories.find(
-      (sub: any) => {
-        const subName = sub.subCategoryName || '';
-        const searchName = subcategoryName || '';
-        // Check if one contains the other
-        return subName.includes(searchName) || searchName.includes(subName);
-      }
-    );
-  }
-
-  if (!currentSubcategory) {
-    return (
-      <div className="container mx-auto mt-24 p-6">
-        <div className="text-center">
-          <p className="text-gray-600 mb-2">
-            לא נמצאה תת-קטגוריה בשם "{subcategoryName}".
-          </p>
-          <p className="text-sm text-gray-500">
-            תתי-קטגוריות זמינות: {subCategories.map((s: any) => s.subCategoryName).join(', ')}
-          </p>
-        </div>
       </div>
     );
   }

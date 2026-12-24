@@ -36,7 +36,13 @@ function sortSubCategories(categoryName: string, subCategories: any[]): any[] {
   return [...subCategories].sort((a, b) => rank(a.subCategoryName) - rank(b.subCategoryName));
 }
 
-export default function CategoryContent() {
+export default function CategoryContent({
+  initialProducts,
+  initialSeoText,
+}: {
+  initialProducts: any[] | null;
+  initialSeoText: SeoText | null;
+}) {
   const params = useParams();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -55,8 +61,8 @@ export default function CategoryContent() {
     (state) => state.categories.loading
   );
 
-  const [seoText, setSeoText] = useState<SeoText | null>(null);
-  const [products, setProducts] = useState<any[]>([]);
+  const seoText = initialSeoText;
+  const [products, setProducts] = useState<any[]>(initialProducts ?? []);
   const [productsLoading, setProductsLoading] = useState(false);
 
   // Handle different structures
@@ -92,27 +98,9 @@ export default function CategoryContent() {
     }
   }, [categories, isLoading, dispatch]);
 
-  // Fetch SEO text for this category
+  // The products arrive from the server. Fetch in the browser only if that failed.
   useEffect(() => {
-    if (categoryName) {
-      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/category-seo-text/${encodeURIComponent(categoryName)}`)
-        .then(res => res.ok ? res.json() : null)
-        .then(data => {
-          if (data) {
-            setSeoText({
-              seoTitle: data.seoTitle || '',
-              seoDescription: data.seoDescription || '',
-              seoContent: data.seoContent || ''
-            });
-          }
-        })
-        .catch(() => setSeoText(null));
-    }
-  }, [categoryName]);
-
-  // Fetch products for this category on-demand (much faster than loading all products)
-  useEffect(() => {
-    if (categoryName) {
+    if (categoryName && initialProducts === null) {
       setProductsLoading(true);
       fetch(`${getBaseUrl()}/api/products/category/${encodeURIComponent(categoryName)}`)
         .then(res => res.ok ? res.json() : [])
@@ -122,7 +110,7 @@ export default function CategoryContent() {
         .catch(() => setProducts([]))
         .finally(() => setProductsLoading(false));
     }
-  }, [categoryName]);
+  }, [categoryName, initialProducts]);
 
   // Show loading state while fetching
   if (isLoading || !categories) {
@@ -135,21 +123,8 @@ export default function CategoryContent() {
     );
   }
 
-  // Show error only if not loading and still no categories
-  if (categoriesArray.length === 0) {
-    return (
-      <main className="min-h-screen container mx-auto pt-36 md:pt-40 p-6" dir="rtl">
-        <div className="text-center">
-          <p className="text-gray-600">קטגוריות לא זמינות.</p>
-          <p className="text-sm text-gray-500 mt-2">
-            Debug: categories type = {Array.isArray(categories) ? 'Array' : typeof categories}
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  const currentCategory = categoriesArray.find(
+  // Without the category list the page still shows its title, text and products.
+  const currentCategory = categoriesArray.length === 0 ? { categoryName, subCategories: [] } : categoriesArray.find(
     (category: any) => {
       return category.categoryName === categoryName || 
              category.categoryName?.trim() === categoryName?.trim();

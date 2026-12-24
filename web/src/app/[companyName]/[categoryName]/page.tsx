@@ -1,6 +1,5 @@
 import { Metadata } from 'next';
 import { permanentRedirect } from 'next/navigation';
-import { fetchCategories } from '@/lib/api';
 import CategoryContent from './CategoryContent';
 import StructuredData from '@/components/StructuredData';
 import {
@@ -11,31 +10,13 @@ import {
   isValidCompanySlug,
   CANONICAL_BASE_URL,
 } from '@/lib/category-slugs';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+import { getCategoryProducts, getCategoryText, getNavCategories } from '@/lib/catalog-server';
+import { brandTitle } from '@/lib/seo';
+import { buildProductCanonicalPath } from '@/lib/product-slug';
 
 type Props = {
   params: { companyName: string; categoryName: string };
 };
-
-// Fetch SEO text for a category
-async function fetchCategorySeoText(categoryName: string): Promise<{
-  seoTitle?: string;
-  seoDescription?: string;
-} | null> {
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/category-seo-text/${encodeURIComponent(categoryName)}`,
-      { next: { revalidate: 3600 } } // Cache for 1 hour
-    );
-    if (response.ok) {
-      return response.json();
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categoryName, companyName } = parseUrlParams(params);
@@ -43,19 +24,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonicalPath = getCategoryCanonicalPath(companyName, categoryName);
 
   try {
-    // Fetch categories and SEO text in parallel
-    const [categoriesData, seoText] = await Promise.all([
-      fetchCategories(),
-      fetchCategorySeoText(categoryName)
+    const [categories, seoText, products] = await Promise.all([
+      getNavCategories(),
+      getCategoryText(categoryName),
+      getCategoryProducts(categoryName),
     ]);
-
-    const categories: any[] = Array.isArray(categoriesData)
-      ? categoriesData
-      : Object.values(categoriesData || {});
 
     const category = categories.find((c: any) => c.categoryName === categoryName);
 
-    if (!category) {
+    if (categories.length > 0 && !category) {
       return {
         title: 'קטגוריה לא נמצאה | Lavangroup',
         robots: {
@@ -68,9 +45,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const title = seoText?.seoTitle || `${categoryName} | Lavangroup`;
     const description = seoText?.seoDescription || `מוצרים בקטגוריה ${categoryName} באתר לבן גרופ. מגוון רחב של חומרי בניין ושיפוצים.`;
 
+    // A page with no products and no subcategories has nothing to offer a searcher.
+    const isEmpty = products?.length === 0 && !category?.subCategories?.length;
+
     return {
-      title,
+      title: brandTitle(title),
       description,
+      ...(isEmpty ? { robots: { index: false, follow: true } } : {}),
       alternates: {
         canonical: canonicalUrl,
       },
@@ -79,13 +60,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         description,
         url: canonicalPath,
         type: 'website',
-        images: category.תמונה ? [{ url: category.תמונה, width: 1200, height: 630, alt: categoryName }] : [{ url: '/logo.png', width: 800, height: 600, alt: 'Lavangroup' }],
+        images: category?.תמונה ? [{ url: category!.תמונה, width: 1200, height: 630, alt: categoryName }] : [{ url: '/logo.png', width: 800, height: 600, alt: 'Lavangroup' }],
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
-        images: category.תמונה ? [category.תמונה] : ['/logo.png'],
+        images: category?.תמונה ? [category!.תמונה] : ['/logo.png'],
       },
     };
   } catch (error) {
@@ -136,10 +117,29 @@ export default async function Page({ params }: Props) {
     ],
   };
 
+  const [products, seoText] = await Promise.all([
+    getCategoryProducts(categoryName),
+    getCategoryText(categoryName),
+  ]);
+
   return (
     <>
       <StructuredData data={breadcrumbJsonLd} />
-      <CategoryContent />
+      {products && products.length > 0 && (
+        <StructuredData
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'ItemList',
+            itemListElement: products.map((product, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: product.שם,
+              url: `${CANONICAL_BASE_URL}${buildProductCanonicalPath(product)}`,
+            })),
+          }}
+        />
+      )}
+      <CategoryContent key={categoryName} initialProducts={products} initialSeoText={seoText} />
     </>
   );
 }
