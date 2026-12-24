@@ -9,6 +9,7 @@ import ProductCard from '@/components/ProductCard';
 import { fetchProductById } from '@/lib/api';
 import { getCategoryProducts } from '@/lib/catalog-server';
 import { brandTitle } from '@/lib/seo';
+import { productSeo } from '@/lib/product-seo';
 import {
   buildProductCanonicalPath,
   isMongoObjectId,
@@ -16,7 +17,7 @@ import {
   slugifyProductName,
 } from '@/lib/product-slug';
 import { buildCategoryUrl, CANONICAL_BASE_URL } from '@/lib/category-slugs';
-import { baseEffective, hasListPrice } from '@/lib/utils/pricing';
+import { hasListPrice } from '@/lib/utils/pricing';
 
 type Props = {
   params: { productIdSlug: string };
@@ -42,22 +43,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
 
     const canonicalPath = buildProductCanonicalPath(product);
-    const title = `${product.שם} | Lavangroup`;
-    const pageTitle = brandTitle(product.שם);
-
-    // Build rich fallback description with product details
-    const materialGroupHebrew: Record<string, string> = {
-      'Colors and Accessories': 'צבעים ואביזרים',
-      'Powders': 'אבקות ודבקים',
-      'Gypsum and Tracks': 'גבס ומסלולים',
-    };
-    const categoryText = product.materialGroup ? materialGroupHebrew[product.materialGroup] || 'חומרי בניין' : 'חומרי בניין';
-    const priceText = baseEffective(product) ? ` מחיר: ₪${baseEffective(product)}.` : '';
-
-    const description =
-      product['תיאור קצר'] ||
-      product['תיאור'] ||
-      `${product.שם} - ${categoryText} | לבן גרופ.${priceText} משלוח מהיר לכל הארץ`;
+    const seo = productSeo(product);
+    const title = `${seo.title} | Lavangroup`;
+    const pageTitle = brandTitle(seo.title);
+    const description = seo.description;
     const image = product.תמונות || '/logo.png';
 
     return {
