@@ -116,7 +116,7 @@ export default function TermsPrivacy() {
         <ul className="list-disc pr-6 text-gray-700">
           <li>📞 טלפון: 050-5342813</li>
           <li>📧 דוא"ל: <a href="mailto:Lavan1414@gmail.com" className="text-blue-600 hover:underline">Lavan1414@gmail.com</a></li>
-          <li>📍 כתובת: הרצליה פיתוח, ישראל</li>
+          <li>📍 כתובת: אבא אבן 8, הרצליה פיתוח (משרדים; אספקה במשלוח בלבד)</li>
         </ul>
       </section>
         </main>

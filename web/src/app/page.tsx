@@ -60,6 +60,7 @@ export default function Home() {
             description: 'ספק חומרי בניין לקבלנים, חברות בנייה ובונים פרטיים. מחירי סיטונאי, אספקה ארצית וליווי טכני מקצועי.',
             address: {
               '@type': 'PostalAddress',
+              streetAddress: 'אבא אבן 8',
               addressLocality: 'הרצליה',
               addressRegion: 'מחוז תל אביב',
               addressCountry: 'IL',
@@ -72,6 +73,12 @@ export default function Home() {
               '@type': 'ContactPoint',
               telephone: '+972-50-534-2813',
               contactType: 'customer service',
+              hoursAvailable: {
+                '@type': 'OpeningHoursSpecification',
+                dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+                opens: '08:00',
+                closes: '18:00',
+              },
               availableLanguage: ['Hebrew'],
               email: 'Lavan1414@gmail.com',
             },
