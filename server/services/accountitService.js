@@ -61,7 +61,12 @@ async function getConfig() {
 }
 
 /** Request shapes tried, in order, on an admin re-issue rejected as "not balanced". */
-const BALANCE_VARIANTS = ["price", "net"];
+const BALANCE_VARIANTS = ["card", "price card"];
+/**
+ * Ledger account that receives card payments (150 = the bank card in LAVAN's books).
+ * Documents typed in by hand post the money to an account; the API request named none.
+ */
+const CARD_LEDGER_ACCOUNT = 150;
 const isNotBalanced = (e) => /not balanced/i.test(String(e && e.message));
 
 /** Remember the shape that worked, so automatic invoices use it too. */
@@ -319,6 +324,7 @@ function applyVariant(payload, variant) {
   if (!variant) return payload;
   const p = JSON.parse(JSON.stringify(payload));
   const v = String(variant);
+  if (v.includes("card")) p.payments.forEach((x) => (x.creditcompany = CARD_LEDGER_ACCOUNT));
   if (v.includes("price")) p.items.forEach((it) => (it.price = Math.round(it.unit_price * it.qty * 100) / 100));
   if (v.includes("noemail")) {
     p.docdata.email_client = 0;
