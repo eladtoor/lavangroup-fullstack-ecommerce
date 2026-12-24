@@ -2,8 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { uploadExternalImageToCloudinary } = require('../controllers/imageProxyController');
 
-// POST /api/images/proxy - Upload external image to Cloudinary
-router.post('/proxy', uploadExternalImageToCloudinary);
+const { adminOnly } = require('../middleware/authMiddleware');
+
+// POST /api/images/proxy - Upload external image to Cloudinary (admin panel only)
+router.post('/proxy', adminOnly, uploadExternalImageToCloudinary);
 
 module.exports = router;
 

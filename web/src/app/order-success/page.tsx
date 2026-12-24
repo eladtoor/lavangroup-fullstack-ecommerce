@@ -221,13 +221,11 @@ export default function OrderSuccess() {
             if (process.env.NODE_ENV !== 'production') {
               console.log('📧 Attempting to send confirmation email for payment to:', currentUser.email);
             }
+            const idToken = await currentUser.getIdToken();
             const emailResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/email/send-confirmation`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                toEmail: currentUser.email,
-                orderData: purchaseData
-              })
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+              body: JSON.stringify({ orderData: purchaseData })
             });
 
             if (!emailResponse.ok) {

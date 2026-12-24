@@ -418,13 +418,11 @@ export default function CartPage() {
         if (process.env.NODE_ENV !== 'production') {
           console.log('📧 Attempting to send confirmation email to:', user?.email);
         }
+        const idToken = await auth.currentUser?.getIdToken();
         const emailResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/email/send-confirmation`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            toEmail: user?.email,
-            orderData: purchaseData
-          })
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+          body: JSON.stringify({ orderData: purchaseData })
         });
 
         if (!emailResponse.ok) {
