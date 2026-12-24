@@ -161,6 +161,14 @@ function ddmmyyyy(date = new Date()) {
  * one line total with the quantity written in its description.
  */
 /**
+ * The document's order reference (docdata.refnum). AccountIT accepts at most 20
+ * characters and answers a longer one with a generic "unexpected error" (-405), so
+ * keep "WEB-", the timestamp and the start of the random part. The full order id is
+ * written in the document's comments. Used both to create and to find a document.
+ */
+const invoiceRef = (orderId) => `WEB-${orderId}`.slice(0, 20);
+
+/**
  * AccountIT's document pipeline fails ("unexpected error") on ASCII quotes in text
  * fields — both live orders failed with a customer named אנג'ליקה and a line with
  * מק"ט. Use the proper Hebrew geresh/gershayim instead (also what AccountIT itself
@@ -238,7 +246,7 @@ function buildInvoicePayload(order, { paidAmount, transactionRef }, cfg = {}) {
       phone: cleanText(customer.phone, 30),
       address: cleanText([addr.street, addr.apartment && `דירה ${addr.apartment}`].filter(Boolean).join(" "), 120),
       city: cleanText(addr.city, 60),
-      refnum: `WEB-${order.orderId}`,
+      refnum: invoiceRef(order.orderId),
       issue_date: today,
       due_date: today,
       total,
@@ -350,5 +358,5 @@ async function createInvoiceReceipt(order, opts) {
 
 module.exports = {
   SETTINGS_KEY, getConfig, parseApiBody, cleanText, findDocumentByRef, getDocumentSample, applyVariant, isEnabled, clearConfigCache, testConnection,
-  createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy,
+  createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy, invoiceRef,
 };
