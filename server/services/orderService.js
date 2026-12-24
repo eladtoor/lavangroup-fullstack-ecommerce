@@ -198,6 +198,29 @@ async function issueInvoice(ref, order, { paidAmount, transactionRef, amountMism
 }
 
 /**
+ * Create the document for a re-issue, moving to the next request shape only when
+ * AccountIT explicitly rejects one as "not balanced" (nothing is created then).
+ * The refnum is looked up before every attempt, so an existing document is linked
+ * instead of duplicated.
+ */
+async function createWithFallback(order, orderId, variant) {
+  const attempts = variant ? [variant] : accountit.BALANCE_VARIANTS;
+  for (let i = 0; i < attempts.length; i++) {
+    const found = await accountit.findDocumentByRef(accountit.invoiceRef(orderId));
+    if (found) return { result: found, existing: true, used: "" };
+    try {
+      const result = await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef, variant: attempts[i] });
+      return { result, existing: false, used: attempts[i] };
+    } catch (e) {
+      console.warn(`⚠️ [ORDER] ${orderId} invoice variant ${attempts[i]} failed: ${e.message}`);
+      if (i === attempts.length - 1 || !accountit.isNotBalanced(e)) {
+        throw new Error(`[${attempts.slice(0, i + 1).join(", ")}] ${e.message}`);
+      }
+    }
+  }
+}
+
+/**
  * Admin-triggered re-issue for a paid order whose invoice failed. Safe against
  * duplicates: claims the order (failed -> issuing) in a transaction, then looks the
  * refnum up in AccountIT first and only creates a document if none exists.
@@ -217,13 +240,13 @@ async function retryInvoice(orderId, variant) {
   });
 
   try {
-    const existing = await accountit.findDocumentByRef(accountit.invoiceRef(orderId));
-    const result = existing || (await accountit.createInvoiceReceipt(order, { paidAmount: order.paidAmount, transactionRef: order.paymentRef, variant }));
-    await ref.update({ invoice: { status: "issued", docnum: result.docnum, id: result.id, at: admin.firestore.Timestamp.now(), found: !!existing } });
+    const { result, existing, used } = await createWithFallback(order, orderId, variant);
+    await ref.update({ invoice: { status: "issued", docnum: result.docnum, id: result.id, at: admin.firestore.Timestamp.now(), found: existing, variant: used } });
+    if (used) await accountit.saveVariant(used).catch((e) => console.error("❌ [ORDER] saving invoice variant failed:", e.message));
     await db().collection("users").doc(order.userId).collection("purchases").doc(orderId)
       .update({ invoiceNumber: result.docnum }).catch(() => {});
-    console.log(`🧾 [ORDER] ${orderId} invoice ${result.docnum} (retry${existing ? ", found existing" : ""})`);
-    return { docnum: result.docnum, found: !!existing };
+    console.log(`🧾 [ORDER] ${orderId} invoice ${result.docnum} (retry${existing ? ", found existing" : used ? `, variant ${used}` : ""})`);
+    return { docnum: result.docnum, found: existing };
   } catch (e) {
     await ref.update({ invoice: { status: "failed", error: String(e.message).slice(0, 500), at: admin.firestore.Timestamp.now() } });
     throw e;
