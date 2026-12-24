@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useAppSelector } from '@/lib/redux/hooks';
 import ProductCard from '@/components/ProductCard';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import { matchesAlias } from '@/lib/product-aliases';
 
 function SearchResultsContent() {
   const products = useAppSelector((state) => state.products.products);
@@ -34,7 +35,7 @@ function SearchResultsContent() {
         const isNameMatch = regex.test(product['שם']);
         const isSkuMatch = regex.test(product['מק"ט']);
 
-        return isExactIdMatch || isNameMatch || isSkuMatch;
+        return isExactIdMatch || isNameMatch || isSkuMatch || matchesAlias(product._id, query);
       });
 
       // Remove duplicates (products already in exact matches)

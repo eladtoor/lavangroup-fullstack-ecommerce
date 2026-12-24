@@ -16,6 +16,12 @@ const pos = (v: unknown): number => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
+/** Catalog prices are before VAT; the cart and the server add it. */
+export const VAT_RATE = 0.18;
+
+/** A catalog price as the customer pays it. For display only: cart maths stays before VAT. */
+export const withVat = (price: number): number => Math.round(price * (1 + VAT_RATE) * 100) / 100;
+
 /** Regular (list) base price of a product. */
 export const baseRegular = (p: Priced): number => pos(p['מחיר רגיל']);
 

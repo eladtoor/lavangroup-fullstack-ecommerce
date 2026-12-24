@@ -1,9 +1,11 @@
 // Product list for Google Merchant Center (free product listings).
-// Only products with a real price and an image are listed; prices include VAT, as on the site.
+// Only products with a real price and an image are listed. Catalog prices are before VAT and
+// Google requires the price a shopper pays, so VAT is added here, as on the product page.
 
 import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import { buildProductCanonicalPath } from '@/lib/product-slug';
-import { attrEffective, attrRegular, baseEffective, baseRegular } from '@/lib/utils/pricing';
+import { attrEffective, attrRegular, baseEffective, baseRegular, withVat } from '@/lib/utils/pricing';
+import { brandedName, productAlias } from '@/lib/product-aliases';
 import { stripHtml } from '@/lib/utils/textUtils';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +36,7 @@ function shownPrice(product: any): { price: number; list: number; pack: number }
   // Products sold in fixed packs show the price of the smallest pack.
   const packs = (product.quantities || []).map(Number).filter((q: number) => q > 0);
   const pack = packs.length ? Math.min(...packs) : 1;
-  return { price: price * pack, list: Math.max(list, price) * pack, pack };
+  return { price: withVat(price) * pack, list: withVat(Math.max(list, price)) * pack, pack };
 }
 
 const escapeXml = (value: string) =>
@@ -63,7 +65,8 @@ export async function GET() {
       stripHtml(String(product['תיאור קצר'] || product['תיאור'] || '')).trim() || String(product['שם']);
     const fields: Record<string, string> = {
       'g:id': String(product._id),
-      title: String(product['שם']).slice(0, 150),
+      title: brandedName(product).slice(0, 150),
+      ...(productAlias(product._id)?.brand ? { 'g:brand': productAlias(product._id)!.brand! } : {}),
       description: description.slice(0, 5000),
       link: encodeURI(`${CANONICAL_BASE_URL}${buildProductCanonicalPath(product)}`),
       'g:image_link': image,

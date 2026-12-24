@@ -96,7 +96,7 @@ export default function CartItem({ item, onIncrease, onDecrease, onRemove }: Car
           </p>
         )}
 
-        <p className="text-gray-800 font-semibold mt-2">מחיר ליחידה: ₪{unitPrice.toFixed(2)}</p>
+        <p className="text-gray-800 font-semibold mt-2">מחיר ליחידה (לפני מע״מ): ₪{unitPrice.toFixed(2)}</p>
         <p className="text-gray-700 font-medium">סה"כ כמות: {totalQuantity}</p>
       </div>
 
@@ -152,7 +152,7 @@ export default function CartItem({ item, onIncrease, onDecrease, onRemove }: Car
       </div>
 
       <p className="text-xl font-semibold text-gray-900 mt-2 md:mt-0 m-2">
-        סה"כ מחיר: ₪{(unitPrice * totalQuantity).toFixed(2)}
+        סה"כ לפני מע״מ: ₪{(unitPrice * totalQuantity).toFixed(2)}
       </p>
     </div>
   );
