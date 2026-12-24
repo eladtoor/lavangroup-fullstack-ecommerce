@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { useAppSelector } from '@/lib/redux/hooks';
 import ProductCard from './ProductCard';
+import { hasListPrice } from '@/lib/utils/pricing';
 import { Sparkles } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -29,11 +30,10 @@ export default function RecommendedProducts() {
   const displayedProducts = useMemo(() => {
     if (!products.length) return [];
 
-    // Filter products that have a price greater than 0 AND an image
+    // Filter products that have a price (base or per variation) AND an image
     const completeProducts = products.filter(
       (product) =>
-        product['מחיר רגיל'] &&
-        Number(product['מחיר רגיל']) > 0 &&
+        hasListPrice(product) &&
         product['תמונות'] &&
         product['תמונות'].trim() !== ''
     );

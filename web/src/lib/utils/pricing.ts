@@ -27,3 +27,14 @@ export const attrRegular = (a?: PricedAttr | null): number => pos(a?.price);
 
 /** Price actually charged for a variation attribute. */
 export const attrEffective = (a?: PricedAttr | null): number => pos(a?.salePrice) || pos(a?.price);
+
+/**
+ * True when a product has something to sell at: a base price, or a priced variation.
+ * Variable products keep their prices on the attributes and have no "מחיר רגיל";
+ * don't give them one, the checkout adds the attribute price on top of the base.
+ */
+export const hasListPrice = (
+  p: Priced & { variations?: Array<{ attributes?: Record<string, PricedAttr> }> | null },
+): boolean =>
+  baseRegular(p) > 0 ||
+  (p.variations ?? []).some((v) => Object.values(v.attributes ?? {}).some((a) => attrRegular(a) > 0));
