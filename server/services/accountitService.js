@@ -55,7 +55,19 @@ async function getConfig() {
     // Customer card the documents are booked to. Must be explicit: AccountIT falls
     // back to card 113 otherwise, which in LAVAN's books is a real, unrelated customer.
     accountNum: Number(env.ACCOUNTIT_ACCOUNT || stored.accountNum) || 0,
+    // Request shape that AccountIT accepted on an admin re-issue ("" = default).
+    variant: stored.variant || "",
   };
+}
+
+/** Request shapes tried, in order, on an admin re-issue rejected as "not balanced". */
+const BALANCE_VARIANTS = ["price", "net"];
+const isNotBalanced = (e) => /not balanced/i.test(String(e && e.message));
+
+/** Remember the shape that worked, so automatic invoices use it too. */
+async function saveVariant(variant) {
+  await AppSetting.findOneAndUpdate({ key: SETTINGS_KEY }, { $set: { "value.variant": variant } });
+  clearConfigCache();
 }
 
 async function isEnabled() {
@@ -137,6 +149,7 @@ async function testConnection() {
 }
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const round4 = (n) => Math.round((Number(n) + Number.EPSILON) * 10000) / 10000;
 
 function ddmmyyyy(date = new Date()) {
   // Israel local date, DD-MM-YYYY
@@ -316,9 +329,22 @@ function applyVariant(payload, variant) {
     // prices with 4 decimals so AccountIT's VAT recompute lands on the paid total.
     p.docdata.price_include_vat = 0;
     p.items.forEach((it) => {
-      it.unit_price = Math.round((it.unit_price / (1 + VAT_RATE)) * 10000) / 10000;
+      it.unit_price = round4(it.unit_price / (1 + VAT_RATE));
       delete it.price;
     });
+    // Rounding the unit prices can leave an agora on large quantities: put the
+    // difference on a quantity-1 line (collapsing the last line if there is none).
+    const gap = () => round4(p.docdata.total / (1 + VAT_RATE) - p.items.reduce((acc, it) => acc + it.unit_price * it.qty, 0));
+    if (p.items.length && Math.abs(expectedGross(p) - p.docdata.total) > 0.005) {
+      let target = [...p.items].reverse().find((it) => it.qty === 1);
+      if (!target) {
+        target = p.items[p.items.length - 1];
+        target.description = cleanText(`${target.description} (כמות ${target.qty})`, 250);
+        target.unit_price = round4(target.unit_price * target.qty);
+        target.qty = 1;
+      }
+      target.unit_price = round4(target.unit_price + gap());
+    }
   }
   if (v.includes("minimal")) {
     const d = p.docdata;
@@ -343,7 +369,7 @@ async function findDocumentByRef(refnum) {
 
 async function createInvoiceReceipt(order, opts) {
   const cfg = await getConfig();
-  const payload = applyVariant(buildInvoicePayload(order, opts, cfg), opts && opts.variant);
+  const payload = applyVariant(buildInvoicePayload(order, opts, cfg), (opts && opts.variant) || cfg.variant);
 
   // After the residual adjustment these match exactly; a difference means a real bug
   // (e.g. paid amount far from the cart), so don't issue a wrong document.
@@ -359,4 +385,5 @@ async function createInvoiceReceipt(order, opts) {
 module.exports = {
   SETTINGS_KEY, getConfig, parseApiBody, cleanText, findDocumentByRef, getDocumentSample, applyVariant, isEnabled, clearConfigCache, testConnection,
   createInvoiceReceipt, buildInvoicePayload, expectedGross, ddmmyyyy, invoiceRef,
+  BALANCE_VARIANTS, isNotBalanced, saveVariant,
 };

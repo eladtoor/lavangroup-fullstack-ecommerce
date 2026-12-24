@@ -95,7 +95,7 @@ const recentOrders = async (req, res) => {
           paidAmount: o.paidAmount ?? null,
           customer: o.customer?.name || o.customerName || "",
           lastCheck: o.lastCheck || null,
-          invoice: o.invoice ? { status: o.invoice.status, docnum: o.invoice.docnum || null, error: o.invoice.error || o.invoice.reason || null, at: ts(o.invoice.at) } : null,
+          invoice: o.invoice ? { status: o.invoice.status, docnum: o.invoice.docnum || null, error: o.invoice.error || o.invoice.reason || (o.invoice.variant ? `צורת בקשה: ${o.invoice.variant}` : null), at: ts(o.invoice.at) } : null,
         };
       })
     );
