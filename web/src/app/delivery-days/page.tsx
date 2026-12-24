@@ -1,3 +1,4 @@
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/Breadcrumbs';
 
@@ -19,7 +20,7 @@ export default function DeliveryDays() {
     { label: 'ימי חלוקה' }
   ];
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

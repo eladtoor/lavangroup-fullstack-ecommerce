@@ -107,6 +107,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const categoryRoutes: MetadataRoute.Sitemap = [];
 
+    // "Category>Subcategory" pairs that hold at least one product.
+    const usedCategories = new Set<string>(
+      (Array.isArray(productsData) ? productsData : []).flatMap((p: any) =>
+        String(p?.['קטגוריות'] || '')
+          .split(',')
+          .map((path) => path.split('>').map((part) => part.trim()))
+          .filter((parts) => parts.length === 2)
+          .map((parts) => parts.join('>'))
+      )
+    );
+
     categories.forEach((category) => {
       if (!category.categoryName) return;
 
@@ -123,6 +134,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (category.subCategories && Array.isArray(category.subCategories)) {
         category.subCategories.forEach((subCategory) => {
           if (!subCategory.subCategoryName) return;
+          if (usedCategories.size > 0 && !usedCategories.has(`${category.categoryName}>${subCategory.subCategoryName}`)) return;
 
           const subcategoryUrl = buildCategoryUrl(companyName, category.categoryName, subCategory.subCategoryName);
           categoryRoutes.push({

@@ -60,8 +60,6 @@ export default function ProductCard({
       <article
         className="relative bg-white border border-lavan-line overflow-visible hover:-translate-y-1 transition-all duration-300 hover:shadow-lg hover:border-lavan-gold cursor-pointer p-4 flex flex-col items-center w-56 h-56 sm:w-60 sm:h-80"
         style={{ willChange: 'transform' }}
-        itemScope
-        itemType="https://schema.org/Product"
       >
         {/* Material Group Badge */}
         {materialGroupLabel && (

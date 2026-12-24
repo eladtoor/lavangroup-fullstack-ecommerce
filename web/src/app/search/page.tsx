@@ -1,5 +1,6 @@
 'use client';
 
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAppSelector } from '@/lib/redux/hooks';
@@ -52,7 +53,7 @@ function SearchResultsContent() {
     { label: `חיפוש: ${query || ''}` }
   ];
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il';
+  const baseUrl = CANONICAL_BASE_URL;
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

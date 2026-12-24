@@ -1,5 +1,6 @@
 import HomePage from '@/components/pages/HomePage';
 import { Metadata } from 'next';
+import { CANONICAL_BASE_URL } from '@/lib/category-slugs';
 
 export const metadata: Metadata = {
   title: { absolute: 'לבן גרופ – צבעים וחומרי בניין' },
@@ -34,12 +35,12 @@ export default function Home() {
             '@context': 'https://schema.org',
             '@type': 'WebSite',
             name: 'Lavangroup',
-            url: process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il',
+            url: CANONICAL_BASE_URL,
             potentialAction: {
               '@type': 'SearchAction',
               target: {
                 '@type': 'EntryPoint',
-                urlTemplate: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il'}/search?query={search_term_string}`,
+                urlTemplate: `${CANONICAL_BASE_URL}/search?query={search_term_string}`,
               },
               'query-input': 'required name=search_term_string',
             },
@@ -54,8 +55,8 @@ export default function Home() {
             '@type': 'Organization',
             name: 'Lavangroup',
             alternateName: 'לבן גרופ',
-            url: process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il',
-            logo: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://lavangroup.co.il'}/logo.png`,
+            url: CANONICAL_BASE_URL,
+            logo: `${CANONICAL_BASE_URL}/logo.png`,
             description: 'ספק חומרי בניין לקבלנים, חברות בנייה ובונים פרטיים. מחירי סיטונאי, אספקה ארצית וליווי טכני מקצועי.',
             address: {
               '@type': 'PostalAddress',
@@ -74,10 +75,6 @@ export default function Home() {
               availableLanguage: ['Hebrew'],
               email: 'Lavan1414@gmail.com',
             },
-            sameAs: [
-              'https://www.facebook.com',
-              'https://www.instagram.com',
-            ],
           }),
         }}
       />
